@@ -9,7 +9,7 @@ screen, right next to the port, and fills with water from a real-time fluid simu
 <p align="center"><sub>The bottom-left corner of a MacBook Air screen at actual size, right after plugging in MagSafe.</sub></p>
 
 ## Install
-1. Download **ChargeWave-0.1.dmg** from the [latest release](https://github.com/daniel-trackpad-apps/charge-wave/releases/latest).
+1. Download the **ChargeWave .dmg** from the [latest release](https://github.com/daniel-trackpad-apps/charge-wave/releases/latest).
 2. Open it and drag **Charge Wave** into **Applications**.
 3. Open Charge Wave. It isn't notarized by Apple, so the first time macOS says it can't verify it: click **Done**,
    then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
