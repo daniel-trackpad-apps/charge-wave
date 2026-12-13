@@ -8,6 +8,18 @@ screen, right next to the port, and fills with water from a real-time fluid simu
 </p>
 <p align="center"><sub>The bottom-left corner of a MacBook Air screen at actual size, right after plugging in MagSafe.</sub></p>
 
+## Install
+1. Download **ChargeWave-0.1.dmg** from the [latest release](https://github.com/daniel-trackpad-apps/charge-wave/releases/latest).
+2. Open it and drag **Charge Wave** into **Applications**.
+3. Open Charge Wave. It isn't notarized by Apple, so the first time macOS says it can't verify it: click **Done**,
+   then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+4. A ⚡ icon appears in the menu bar. Right-click it and turn on **Open at Login** so it's always ready.
+
+Requires macOS 14 or later on a Mac with Apple Silicon and a MagSafe port.
+
+To uninstall, choose **Quit Charge Wave** from the menu and move the app from Applications to the Trash
+(turn off **Open at Login** first if you turned it on).
+
 ## What it does
 - **MagSafe only.** Plugging in over USB-C doesn't trigger it, and neither does waking from sleep.
 - **Real physics.** The amount of water matches your charge: the jet is thicker when there's more to move,
@@ -16,11 +28,11 @@ screen, right next to the port, and fills with water from a real-time fluid simu
   power** it just shows the current level.
 - **Dark and light appearance.** A translucent frame in the style of the system battery, and Apple's
   `systemGreen` in the right shade for each appearance.
-- **Click the menu-bar icon** to show the battery at any time; right-click for the menu.
+- **Click the menu-bar icon** to show the battery at any time; right-click for the menu, including **Open at Login**.
 - A transparent click-through overlay rendered with Metal at 60 fps. With *Reduce Motion* on, it shows a gentle
   flash instead.
 
-## Build and run
+## Build from source
 Requires macOS 14 or later on Apple Silicon, and the Xcode Command Line Tools.
 
 ```bash
@@ -31,10 +43,12 @@ open "build/Charge Wave.app" --args --demo-charging   # play it right away, as i
 
 Developer flags:
 - `--probe` – print the state of the ports and the power adapter.
+- `--login-item on|off|status` – the same as the Open at Login menu item.
 - `--fluid-test` – check the simulation's volume calibration and timing.
 - `--alpha 1` – water opacity (default 0.75; 1 = solid).
 - `--render-frames <dir> [--level 0.6] [--light] [--fps 25] [--scale 2] [--crop x,y,w,h]` – render frames offscreen, without a window.
 - `tools/make-demo.sh` – rebuilds the demo GIF above (needs ffmpeg).
+- `tools/make-release.sh` – builds the installer DMG into build/release (signed ad hoc).
 
 ## How it works
 **Detecting MagSafe.** Physical ports show up in the IORegistry as `IOPort` objects. The MagSafe port has

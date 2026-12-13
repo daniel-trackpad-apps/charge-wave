@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let overlay = OverlayController()
@@ -33,6 +34,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Preview Style: Breath", action: #selector(tryBreath), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Preview Style: Shockwave", action: #selector(tryShock), keyEquivalent: "").target = self
         menu.addItem(.separator())
+        let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin(_:)), keyEquivalent: "")
+        login.target = self
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(withTitle: "Quit Charge Wave", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem = item
     }
@@ -48,6 +52,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Charge Wave has to be running to notice MagSafe, so offer to start it with the Mac.
+    @objc func toggleLogin(_ item: NSMenuItem) {
+        LoginItem.set(!LoginItem.isOn)
+        item.state = LoginItem.isOn ? .on : .off
+    }
     @objc func showBattery() { overlay.play(style: .jelly) }
     @objc func demoCharging() { overlay.play(style: .jelly, charging: true) }
     @objc func tryBreath() { overlay.play(style: .breath) }
@@ -63,6 +72,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 let args = CommandLine.arguments
 
+if let i = args.firstIndex(of: "--login-item") {          // --login-item on|off|status (same code as the menu item)
+    if i + 1 < args.count, args[i + 1] != "status" { LoginItem.set(args[i + 1] == "on") }
+    print("Open at Login: \(LoginItem.isOn ? "on" : "off") (\(SMAppService.mainApp.status.rawValue))")
+    exit(0)
+}
 if args.contains("--probe") {
     print(PortProbe.describe())
     exit(0)
@@ -113,3 +127,15 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
 app.run()
+
+/// Charge Wave has to be running to notice MagSafe; this starts it with the Mac.
+enum LoginItem {
+    static var isOn: Bool { SMAppService.mainApp.status == .enabled }
+    static func set(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            Log.write("Open at Login failed: \(error.localizedDescription)")
+        }
+    }
+}
