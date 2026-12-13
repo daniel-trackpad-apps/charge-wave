@@ -1,8 +1,8 @@
 #!/bin/zsh
-# Builds "גל טעינה.app" inside ./build — nothing is written outside the project folder.
+# Builds "Charge Wave.app" inside ./build — nothing is written outside the project folder.
 set -e
 cd "${0:A:h}"
-APP="build/גל טעינה.app"
+APP="build/Charge Wave.app"
 mkdir -p build/ModuleCache "$APP/Contents/MacOS" "$APP/Contents/Resources"
 export CLANG_MODULE_CACHE_PATH="$PWD/build/ModuleCache"
 swiftc -O -swift-version 5 -target arm64-apple-macos14.0 \

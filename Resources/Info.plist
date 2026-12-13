@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>גל טעינה</string>
-    <key>CFBundleDisplayName</key><string>גל טעינה</string>
-    <key>CFBundleIdentifier</key><string>local.daniel.chargewave</string>
+    <key>CFBundleName</key><string>Charge Wave</string>
+    <key>CFBundleDisplayName</key><string>Charge Wave</string>
+    <key>CFBundleIdentifier</key><string>io.github.chargewave</string>
     <key>CFBundleExecutable</key><string>ChargeWave</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
@@ -12,6 +12,6 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
-    <key>CFBundleDevelopmentRegion</key><string>he</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
 </dict>
 </plist>

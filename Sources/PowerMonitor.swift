@@ -40,7 +40,7 @@ enum PortProbe {
     }
 
     static func adapterSummary() -> String {
-        guard let d = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any] else { return "אין מטען" }
+        guard let d = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any] else { return "no adapter" }
         let w = d[kIOPSPowerAdapterWattsKey] as? Int
         let keys = ["Name", "Manufacturer", "Model", "Description", "FamilyCode", "Source"]
         let extra = keys.compactMap { k in d[k].map { "\(k)=\($0)" } }.joined(separator: " ")
@@ -48,8 +48,8 @@ enum PortProbe {
     }
 
     static func describe() -> String {
-        let p = ports().map { "\($0.name)[\($0.connected ? "מחובר" : "-")]" }.joined(separator: ", ")
-        return "AC=\(externalPowerAttached() ? "כן" : "לא") | \(p) | \(adapterSummary())"
+        let p = ports().map { "\($0.name)[\($0.connected ? "connected" : "-")]" }.joined(separator: ", ")
+        return "AC=\(externalPowerAttached() ? "yes" : "no") | \(p) | \(adapterSummary())"
     }
 }
 
@@ -69,7 +69,7 @@ final class PowerMonitor {
     func start() {
         lastAC = PortProbe.externalPowerAttached()
         lastMagSafePowered = lastAC && (PortProbe.magSafeConnected() ?? false)
-        Log.write("התחלה: \(PortProbe.describe())")
+        Log.write("Start: \(PortProbe.describe())")
 
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         if let src = IOPSNotificationCreateRunLoopSource({ ctx in
@@ -83,14 +83,14 @@ final class PowerMonitor {
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             self?.asleep = true
-            Log.write("שינה")
+            Log.write("Sleep")
         }
         nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.asleep = false
             self.suppressUntil = Date().addingTimeInterval(4)
             self.rebaseline()
-            Log.write("התעוררות: \(PortProbe.describe()) — מתעלם משינויים ל-4 שניות")
+            Log.write("Wake: \(PortProbe.describe()) — ignoring changes for 4 s")
         }
     }
 
@@ -113,14 +113,14 @@ final class PowerMonitor {
         let suppressed = asleep || Date() < suppressUntil
 
         if ac != lastAC || magSafePowered != lastMagSafePowered {
-            Log.write("שינוי חשמל (ניסיון \(attempt)): \(PortProbe.describe())\(suppressed ? " [מושתק: שינה/התעוררות]" : "")")
+            Log.write("Power change (attempt \(attempt)): \(PortProbe.describe())\(suppressed ? " [suppressed: sleep/wake]" : "")")
         }
 
         if magSafePowered && !lastMagSafePowered {
             lastMagSafePowered = true
             lastAC = ac
             if !suppressed {
-                Log.write("⚡️ זוהה חיבור MagSafe — מפעיל אנימציה")
+                Log.write("⚡️ MagSafe connected — playing animation")
                 onMagSafeConnected?()
             }
             return
@@ -133,7 +133,7 @@ final class PowerMonitor {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: item)
                 return
             }
-            Log.write("🔌 חשמל דרך USB-C — לא מפעיל")
+            Log.write("🔌 Power via USB-C — not playing")
             if !suppressed { onUSBCConnected?() }
         }
         lastAC = ac
@@ -143,10 +143,10 @@ final class PowerMonitor {
 
 import os
 
-/// Writes to the unified system log (read with: log show --predicate 'subsystem == "local.daniel.chargewave"').
+/// Writes to the unified system log (read with: log show --predicate 'subsystem == "io.github.chargewave"').
 /// Nothing is written to disk by the app itself, so no folder-access prompts.
 enum Log {
-    private static let logger = Logger(subsystem: "local.daniel.chargewave", category: "app")
+    private static let logger = Logger(subsystem: "io.github.chargewave", category: "app")
     static func write(_ s: String) {
         logger.notice("\(s, privacy: .public)")
         FileHandle.standardError.write("\(s)\n".data(using: .utf8)!)

@@ -1,47 +1,45 @@
-# גל טעינה · Charge Wave
+# Charge Wave
 
-אפליקציית שורת תפריטים קטנה ל-Mac. כשמחברים מטען **MagSafe**, מופיעה בפינה השמאלית התחתונה של המסך
-(ליד השקע) סוללה שמתמלאת בנוזל ירוק – סימולציית נוזל אמיתית שמשפריצה מלמטה עד אחוז הסוללה הנוכחי.
+A tiny macOS menu-bar app. When you plug in **MagSafe**, a battery appears in the bottom-left corner of the
+screen, right next to the port, and fills with water from a real-time fluid simulation up to your current charge.
 
-<p align="center">
-  <img src="docs/demo-light.gif" width="640" alt="חיבור MagSafe והסוללה מתמלאת">
-</p>
+## What it does
+- **MagSafe only.** Plugging in over USB-C doesn't trigger it, and neither does waking from sleep.
+- **Real physics.** The amount of water matches your charge: the jet is thicker when there's more to move,
+  and it calms down once the level is reached. Every connection looks a little different.
+- **While charging**, a gentle stream keeps running as long as the battery is on screen; **at 100% or on battery
+  power** it just shows the current level.
+- **Dark and light appearance.** A translucent frame in the style of the system battery, and Apple's
+  `systemGreen` in the right shade for each appearance.
+- **Click the menu-bar icon** to show the battery at any time; right-click for the menu.
+- A transparent click-through overlay rendered with Metal at 60 fps. With *Reduce Motion* on, it shows a gentle
+  flash instead.
 
-*A tiny macOS menu-bar app: plug in MagSafe and a battery appears next to the port, filled by a real-time
-2D water simulation up to your current charge. Dark and light appearance supported.*
-
-## מה היא עושה
-- **רק MagSafe.** חיבור דרך USB-C לא מפעיל את האנימציה, וגם לא התעוררות משינה.
-- **פיזיקה אמיתית.** כמות המים יחסית לאחוז הסוללה: הזרם עבה יותר כשיש יותר להעביר, ואחרי שמגיעים לאחוז הוא נרגע.
-  כל חיבור נראה קצת אחרת (זווית ולחץ הזרם משתנים).
-- **בטעינה** השפריץ ממשיך כל עוד הסוללה מוצגת; **ב-100% או בלי מטען** – רק הסוללה ברמה הנוכחית.
-- **מצב כהה ובהיר.** מסגרת חצי־שקופה בסגנון המערכת ו-systemGreen של אפל, בגוון המתאים למצב.
-- **לחיצה על האייקון** בשורת התפריטים מציגה את הסוללה; לחיצה ימנית פותחת תפריט (הדגמה, יציאה).
-- חלון שקוף מעל הכול, Metal, ‏60fps; ב"הפחתת תנועה" מוצג הבהוב עדין בלבד.
-
-## בנייה והרצה
-דורש macOS 14 ומעלה על Apple Silicon, ו-Xcode Command Line Tools.
+## Build and run
+Requires macOS 14 or later on Apple Silicon, and the Xcode Command Line Tools.
 
 ```bash
-./build.sh                                   # הכול נבנה לתוך build/
-open "build/גל טעינה.app"                    # מופיע אייקון ⚡ בשורת התפריטים
-open "build/גל טעינה.app" --args --demo-charging   # הדגמה מיידית, כאילו בטעינה
+./build.sh                                         # everything is built into build/
+open "build/Charge Wave.app"                       # a ⚡ icon appears in the menu bar
+open "build/Charge Wave.app" --args --demo-charging   # play it right away, as if charging
 ```
 
-כלים נוספים:
-- `--probe` – מצב היציאות והמטען.
-- `--fluid-test` – בדיקת כיול הנפח והביצועים של הסימולציה.
-- `--render-frames <dir> [--level 0.6] [--light] [--fps 25]` – רינדור פריימים בלי חלון.
-- `tools/make-demo.sh` – בונה מחדש את ה-GIF שלמעלה (דורש ffmpeg).
+Developer flags:
+- `--probe` – print the state of the ports and the power adapter.
+- `--fluid-test` – check the simulation's volume calibration and timing.
+- `--alpha 0.75` – water opacity (1 = solid).
+- `--render-frames <dir> [--level 0.6] [--light] [--fps 25]` – render frames offscreen, without a window.
 
-## איך זה עובד
-**זיהוי MagSafe.** יציאות פיזיות מופיעות ב-IORegistry במחלקה `IOPort`. ליציאת MagSafe יש
-`PortTypeDescription = "MagSafe 3"`, והשדה `ConnectionActive` מראה אם התקע מחובר. ההפעלה מתרחשת רק במעבר
-מ"אין חשמל דרך MagSafe" ל"יש", ושינויים בשניות שאחרי התעוררות משינה לא נחשבים. לא מחפשים את המילה MagSafe
-בכל ה-ioreg: גם התקן USB-C כמו נרתיק טעינה של AirPods מכיל אותה.
+## How it works
+**Detecting MagSafe.** Physical ports show up in the IORegistry as `IOPort` objects. The MagSafe port has
+`PortTypeDescription = "MagSafe 3"`, and `ConnectionActive` tells whether a plug is seated. The animation only
+plays on the transition from "no power through MagSafe" to "power through MagSafe", and changes in the seconds
+after waking from sleep are ignored. Searching ioreg for the word "MagSafe" is not enough: USB-C accessories such
+as an AirPods charging case contain it too.
 
-**הנוזל.** סימולציה דו־ממדית של חלקיקים (Clavet et al. 2005, *double density relaxation*) ב-240 צעדים לשנייה.
-החלקיקים נצבעים לטקסטורת צפיפות ב-Metal, ושיידר אחד הופך אותה למשטח מים חלק עם קצוות נקיים.
+**The water.** A 2D particle-based viscoelastic fluid (Clavet et al. 2005, *double density relaxation*), stepped
+240 times a second. Particles are splatted into a density texture in Metal, and a single fragment shader turns it
+into a smooth water surface with clean edges.
 
 ---
-פרויקט אישי, לא קשור לאפל. MagSafe הוא סימן מסחרי של Apple Inc.
+A personal project, not affiliated with Apple. MagSafe is a trademark of Apple Inc.

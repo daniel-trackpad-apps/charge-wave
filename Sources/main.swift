@@ -8,10 +8,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         for st in WaveStyle.allCases { _ = MetalContext.shared.pipeline(st.fragmentName) }   // warm up every style
         monitor.onMagSafeConnected = { [weak self] in self?.overlay.play() }
-        if !ScreenSnapshot.hasPermission {
-            Log.write("אין הרשאת הקלטת מסך: מבקש (בלעדיה אין עיקום של תוכן המסך)")
-            CGRequestScreenCaptureAccess()
-        }
         monitor.start()
         setupStatusItem()
         if CommandLine.arguments.contains("--demo") {
@@ -26,19 +22,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "bolt.circle", accessibilityDescription: "גל טעינה")
-        item.button?.toolTip = "לחיצה: הצג סוללה · לחיצה ימנית: תפריט"
+        item.button?.image = NSImage(systemSymbolName: "bolt.circle", accessibilityDescription: "Charge Wave")
+        item.button?.toolTip = "Click: show battery · Right-click: menu"
         item.button?.target = self
         item.button?.action = #selector(statusClicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        menu.userInterfaceLayoutDirection = .rightToLeft
-        menu.addItem(withTitle: "הצג סוללה", action: #selector(showBattery), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "הדגמה: שפריץ כאילו בטעינה", action: #selector(demoCharging), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Show Battery", action: #selector(showBattery), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Demo: Charging Animation", action: #selector(demoCharging), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "נסה: נשימה", action: #selector(tryBreath), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "נסה: גל הדף (הגרסה הקודמת)", action: #selector(tryShock), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Preview Style: Breath", action: #selector(tryBreath), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Preview Style: Shockwave", action: #selector(tryShock), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "יציאה", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Charge Wave", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem = item
     }
 
@@ -56,7 +51,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showBattery() { overlay.play(style: .jelly) }
     @objc func demoCharging() { overlay.play(style: .jelly, charging: true) }
     @objc func tryBreath() { overlay.play(style: .breath) }
-    @objc func tryShock() { overlay.play(style: .sunrise) }
+    @objc func tryShock() {
+        // the shockwave bends what's on screen, so it (and only it) needs Screen Recording; without it the wave still plays
+        if !ScreenSnapshot.hasPermission {
+            Log.write("No Screen Recording permission: asking (needed only to warp the screen in the Shockwave style)")
+            CGRequestScreenCaptureAccess()
+        }
+        overlay.play(style: .sunrise)
+    }
 }
 
 let args = CommandLine.arguments

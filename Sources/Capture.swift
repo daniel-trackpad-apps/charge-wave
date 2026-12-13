@@ -30,11 +30,11 @@ enum ScreenSnapshot {
                     .newTexture(cgImage: img, options: [.SRGB: false, .textureStorageMode: MTLStorageMode.private.rawValue])
                 let ms = (CACurrentMediaTime() - t0) * 1000
                 await MainActor.run {
-                    Log.write(String(format: "צילום מסך לעיקום: %.0f ms", ms))
+                    Log.write(String(format: "Screen snapshot for warping: %.0f ms", ms))
                     completion(tex)
                 }
             } catch {
-                await MainActor.run { Log.write("צילום מסך נכשל: \(error.localizedDescription)"); completion(nil) }
+                await MainActor.run { Log.write("Screen snapshot failed: \(error.localizedDescription)"); completion(nil) }
             }
         }
     }

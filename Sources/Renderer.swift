@@ -22,7 +22,7 @@ enum WaveStyle: String, CaseIterable {
     case jelly, breath, sunrise
     var fragmentName: String { switch self { case .jelly: "fjelly"; case .breath: "fcharge"; case .sunrise: "fsunrise" } }
     var nominalDuration: Double { switch self { case .jelly: 4.0; case .breath: 2.6; case .sunrise: 3.3 } }
-    var title: String { switch self { case .jelly: "ג'לי"; case .breath: "נשימה"; case .sunrise: "גל הדף" } }
+    var title: String { switch self { case .jelly: "Battery"; case .breath: "Breath"; case .sunrise: "Shockwave" } }
     var particleCount: Int { switch self { case .jelly: 0; case .breath: 70; case .sunrise: 3600 } }
     var particleMode: Float { self == .sunrise ? 1 : 2 }
     var hasHUD: Bool { self != .sunrise }

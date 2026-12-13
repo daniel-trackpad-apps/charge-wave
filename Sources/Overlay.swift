@@ -18,6 +18,11 @@ final class OverlayController {
     private var view: MTKView?
     private var renderer: WaveRenderer?
     var isPlaying: Bool { window != nil }
+    /// opacity of the water (1 = solid); `--alpha 0.75` on the command line
+    static var liquidOpacity: Float = {
+        let a = CommandLine.arguments
+        return a.firstIndex(of: "--alpha").flatMap { $0 + 1 < a.count ? Float(a[$0 + 1]) : nil } ?? 1
+    }()
 
     static func makeUniforms(sizePt: CGSize, scale: CGFloat, intensity: Float, reduceMotion: Bool) -> WaveUniforms {
         var u = WaveUniforms()
@@ -40,6 +45,7 @@ final class OverlayController {
         uni.level = Float(PortProbe.batteryLevel())
         let lightUI = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .aqua
         uni.color3.w = lightUI ? 1 : 0
+        uni.color2.w = Self.liquidOpacity
         JellyHUD.light = lightUI
         let r = WaveRenderer(uniforms: uni, style: style, nominal: nominal, duration: nominal * durationScale)
         let level = Double(uni.level)
@@ -47,7 +53,7 @@ final class OverlayController {
         r.startCharging = isCharging
         if charging == nil { r.liveCharging = { PortProbe.externalPowerAttached() && PortProbe.batteryLevel() < 0.995 } }
         if style == .jelly && !reduce { r.fluid = JellyFluid(level: level, charging: isCharging) }
-        Log.write("[\(style.title)] מציג: סוללה \(Int((level * 100).rounded()))%, \(isCharging ? "בטעינה (שפריץ)" : "לא בטעינה / מלאה (בלי שפריץ)"), מצב \(lightUI ? "בהיר" : "כהה")")
+        Log.write("[\(style.title)] showing: battery \(Int((level * 100).rounded()))%, \(isCharging ? "charging (squirt)" : "not charging / full (no squirt)"), \(lightUI ? "light" : "dark") appearance")
 
         let w = OverlayWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         w.setFrame(screen.frame, display: false)
@@ -93,9 +99,9 @@ final class OverlayController {
         r.onFinish = { [weak self] in
             guard let self else { return }
             let secs = CACurrentMediaTime() - started
-            Log.write(String(format: "[\(style.title)] אנימציה הסתיימה: %d פריימים ב-%.2f שניות (%.0f fps, פריים איטי ביותר %.1f ms, מסך %d Hz, עיקום מסך: %@)%@",
+            Log.write(String(format: "[\(style.title)] finished: %d frames in %.2f s (%.0f fps, slowest frame %.1f ms, display %d Hz, screen warp: %@)%@",
                              r.frames, secs, Double(r.frames) / secs, r.worstFrame * 1000, screen.maximumFramesPerSecond,
-                             r.snapshot == nil ? "לא" : "כן", reduce ? " [הפחתת תנועה]" : ""))
+                             r.snapshot == nil ? "no" : "yes", reduce ? " [reduce motion]" : ""))
             self.stop()
         }
         window = w; view = v; renderer = r
@@ -138,6 +144,7 @@ enum FrameDump {
         u.hasCapture = snap == nil ? 0 : 1
         u.level = Float(level ?? PortProbe.batteryLevel())
         u.color3.w = light ? 1 : 0
+        u.color2.w = OverlayController.liquidOpacity
         JellyHUD.light = light
         u.hud.x = style.particleMode
         let fluid = style == .jelly ? JellyFluid(level: Double(u.level), charging: charging) : nil

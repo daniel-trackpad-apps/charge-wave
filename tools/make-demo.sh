@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Rebuilds docs/demo-light.gif (needs ffmpeg). Everything temporary goes to build/demo.
+# Rebuilds the demo GIF (docs/demo-light.gif) (needs ffmpeg). Everything temporary goes to build/demo.
 set -e
 cd "${0:A:h}/.."
 ./build.sh
-B="build/גל טעינה.app/Contents/MacOS/ChargeWave"
+B="build/Charge Wave.app/Contents/MacOS/ChargeWave"
 mkdir -p build/demo docs
 for m in light; do
   swift tools/demo.swift wallpaper $m build/demo/wall_$m.png

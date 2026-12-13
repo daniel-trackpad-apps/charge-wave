@@ -241,7 +241,7 @@ fragment float4 fsunrise(VO in [[stage_in]], constant Uniforms& u [[buffer(0)]],
 }
 
 
-// ===================== BREATH ("נשימה"): calm, clear, satisfying =====================
+// ===================== BREATH: calm, clear, satisfying =====================
 constant float kRingR = 150.0;      // keep in sync with ChargeHUD.ringRadius
 constant float kDiscR = 134.0;
 constant float kStroke = 11.0;
@@ -346,7 +346,7 @@ fragment float4 fcharge(VO in [[stage_in]], constant Uniforms& u [[buffer(0)]],
 }
 
 
-// ===================== JELLY battery ("ג'לי") — flat, modern =====================
+// ===================== BATTERY (the default style) — flat, modern =====================
 // Points, bottom-left origin. Keep in sync with JellyTimeline / JellyHUD in Swift.
 constant float kBX = 112.0;                   // battery centre x (left, next to the MagSafe port)
 constant float kBBottom = 58.0;               // lifted a little off the bottom edge
@@ -441,8 +441,12 @@ fragment float4 fjelly(VO in [[stage_in]], constant Uniforms& u [[buffer(0)]],
             float spd = clamp(D.g / max(F, 1e-3), 0.0, 1.0);
             col = mix(col, mix(c, hi, 0.40), smoothstep(0.15, 0.8, spd) * 0.30);   // moving water is a touch lighter
             col = mix(col, mix(c, hi, 0.55), smoothstep(1.6, 0.4, ePt) * 0.30);     // faint skin line on every edge
-            L = L * (1.0 - cover) + col * cover;
-            A = A + (1.0 - A) * cover;
+            // u.color2.w = liquid opacity (1 = solid). The rim of the water stays nearly solid so the level
+            // still reads crisply even when the body of the water lets the wallpaper show through.
+            float op = clamp(u.color2.w, 0.0, 1.0);
+            float a = cover * mix(op, 1.0, smoothstep(1.8, 0.3, ePt) * 0.75);
+            L = L * (1.0 - a) + col * a;
+            A = A + (1.0 - A) * a;
         }
     }
     // ---- crisp white outline + cap
