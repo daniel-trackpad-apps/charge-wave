@@ -2,12 +2,12 @@
 
 A tiny macOS menu-bar app. When you plug in **MagSafe**, a battery appears in the bottom-left corner of the
 screen, right next to the port, and fills with water from a real-time fluid simulation up to your current charge.
-Or pick one of five physics animations that burst out of that same corner and land on the screen's bottom edge.
+Or pick one of fifteen physics animations that burst out of that same corner and land on the screen's bottom edge.
 
 <p align="center">
-  <img src="docs/demo.gif" width="720" alt="Charge Wave: a MagSafe cable snaps into a MacBook and each plug-in animation plays in turn: the water battery, e-waste, magnet, sparks, batteries and a ball pile">
+  <img src="docs/demo.gif" width="720" alt="Charge Wave: a MagSafe cable snaps into a MacBook and plug-in animations play in turn: the water battery, a magnet, fireworks, gummy bears, paper planes, paint, butterflies and a ball pile">
 </p>
-<p align="center"><sub>A 15" MacBook Air: the cable snaps in, then a close-up of the corner by the port as each animation plays in turn.</sub></p>
+<p align="center"><sub>A 15" MacBook Air: the cable snaps in, then a close-up of the corner by the port as some of the animations play in turn.</sub></p>
 
 <img src="docs/bitcoin-qr.svg" width="150" align="right" alt="Bitcoin QR code: scan to tip">
 
@@ -37,10 +37,13 @@ To uninstall, choose **Quit Charge Wave** from the menu and move the app from Ap
 
 ## What it does
 - **MagSafe only.** Plugging in over USB-C doesn't trigger it, and neither does waking from sleep.
-- **Six animations.** Right-click the menu-bar icon and choose **Animation on Connect**: the water **Battery**,
-  **E-Waste Burst** (board fragments, chips, resistors, capacitors, wires and screws), **Magnet** (steel balls and
-  iron filings that the MagSafe magnet pulls back into the corner), **Sparks**, **Batteries** (one per 10 % of charge)
-  or **Ball Pile**. **Random Each Time** picks a different one on every connection. Choosing one plays it right away.
+- **Sixteen animations.** Right-click the menu-bar icon and choose **Animation on Connect**: the water **Battery**,
+  **Magnet** (steel balls, iron filings and little horseshoe magnets that the MagSafe magnet pulls back into the corner),
+  **Sparks**, **Batteries** (one per 10 % of charge), **Ball Pile** (a steady stream of balls of mixed sizes),
+  **Dominoes**, **Popcorn**, **Coins**, **Soap Bubbles**, **Confetti**, **Fireworks**, **Paper Planes** (each one
+  thrown and folded a little differently, so each flies its own path), **Slinky**, **Gummy Bears** (soft bodies that
+  squash and wobble), **Butterflies** or **Paint Splash** (paint that drips until it is too thin to flow).
+  **Random Each Time** picks a different one on every connection. Resting the pointer on one plays a preview.
 - **Gravity, not keyframes.** Every physics animation starts at the screen corner nearest the port; only the aim,
   strength and spin change from one connection to the next. Collisions, friction and bounce do the rest, so pieces
   tumble, roll and pile up differently every time, and how much flies out matches your charge.
@@ -69,7 +72,7 @@ Developer flags:
 - `--fluid-test` – check the simulation's volume calibration and timing.
 - `--alpha 1` – water opacity (default 0.75; 1 = solid).
 - `--render-frames <dir> [--level 0.6] [--light] [--fps 25] [--scale 2] [--crop x,y,w,h]` – render frames offscreen, without a window.
-- `--physics burst|magnet|sparks|cells|pour [--level 0.6]` – play one of the physics animations right away.
+- `--physics magnet|sparks|cells|pour|domino|popcorn|coins|bubbles|confetti|fireworks|planes|slinky|gummy|butterflies|paint [--level 0.6]` – play one of the physics animations right away.
 - `--physics-frames <dir> --physics <name> [--level 0.6] [--bg wallpaper.png] [--light]` – PNGs of the bottom-left corner.
 - `tools/make-demo.sh` – rebuilds the demo GIF above (needs ffmpeg).
 - `tools/make-release.sh` – builds the installer DMG into build/release (signed ad hoc).
@@ -83,8 +86,10 @@ as an AirPods charging case contain it too.
 
 **The physics animations.** A small 2D position-based (Verlet) rigid-body world, also stepped 240 times a second.
 Each piece is a cluster of circles held together by distance constraints, so it tumbles, rolls and stacks on its own,
-with Coulomb friction and its own bounce. It is drawn with Core Graphics in a click-through strip along the bottom of
-the screen.
+with Coulomb friction and its own bounce. Gummy bears are soft: each pass pulls their circles back toward the bear's
+rest shape (shape matching), so they squash and spring back. Fireworks, paper planes (glider equations: lift, drag and
+pitch damping), the slinky, butterflies and paint run their own small simulations in the same world. It is all drawn
+with Core Graphics in a click-through strip along the bottom of the screen.
 
 **The water.** A 2D particle-based viscoelastic fluid (Clavet et al. 2005, *double density relaxation*), stepped
 240 times a second. Particles are splatted into a density texture in Metal, and a single fragment shader turns it

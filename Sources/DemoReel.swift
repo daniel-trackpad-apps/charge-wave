@@ -3,7 +3,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// `--demo-reel DIR --jelly-frames JDIR --bg wall.png [--fps 15]`: the frames of the README GIF. A MacBook seen from
-/// the front with its whole screen, a MagSafe cable that snaps into the port, and every plug-in animation in turn.
+/// the front with its whole screen, a MagSafe cable that snaps into the port, and a showcase of the plug-in animations in turn.
 /// The battery's frames come from `--render-frames` (JDIR); the physics animations are simulated here.
 enum DemoReel {
     // layout in points, y down: the screen is 1710 × 1112, like a 15" MacBook Air
@@ -16,8 +16,12 @@ enum DemoReel {
     /// after the cable snaps in, the camera moves in on the bottom-left corner (the port and the screen corner beside it)
     static let zoomMax: CGFloat = 2, zoomAnchor = CGPoint(x: 140, y: 1312), zoomTime = 0.6
 
+    /// how long each animation is worth watching in the GIF (seconds): until the pieces settle, not the full fade-out
+    static let showcase: [PhysicsStyle: Double] = [.magnet: 3.4, .fireworks: 2.6, .gummy: 2.6, .planes: 3.2, .paint: 2.6,
+                                                   .butterflies: 3.2, .pour: 3.6]
     enum Segment { case battery, physics(PhysicsStyle) }
-    static let segments: [Segment] = [.battery] + PhysicsStyle.allCases.map { .physics($0) }
+    /// a showcase rather than all sixteen: every animation in turn would make the GIF far too heavy
+    static let segments: [Segment] = [.battery] + ([.magnet, .fireworks, .gummy, .planes, .paint, .butterflies, .pour] as [PhysicsStyle]).map { .physics($0) }
 
     static func run(dir: URL, jellyDir: URL, background: String, fps: Double, outScale: CGFloat = 0.5) {
         try? FileManager.default.removeItem(at: dir)
@@ -59,8 +63,8 @@ enum DemoReel {
             // the whole screen at first; the camera moves in on the corner after the first connection and stays there
             // (a moving camera redraws every pixel, which a GIF pays for dearly), then pulls back out at the very end
             let first = i == 0, lastSeg = i == segments.count - 1, held: CGFloat = first ? 0 : 1
-            for _ in 0..<Int(0.6 * fps) { frame(plug: 0, led: false, shake: 0, title: label, cam: held, content: plain) }     // unplugged
-            let slide = Int(0.34 * fps)
+            for _ in 0..<Int((first ? 0.5 : 0.12) * fps) { frame(plug: 0, led: false, shake: 0, title: label, cam: held, content: plain) }     // unplugged
+            let slide = Int(0.22 * fps)
             for f in 0..<slide { let k = CGFloat(f + 1) / CGFloat(slide); frame(plug: k * k, led: false, shake: 0, title: label, cam: held, content: plain) }
             var t = 0.0
             func shake() -> CGFloat { let s = 3 * exp(-16 * t); return s < 0.15 ? 0 : CGFloat(s) }
@@ -74,14 +78,19 @@ enum DemoReel {
             case .physics(let style):
                 let sim = CornerPhysics(style: style, width: Float(screen.width), height: Float(strip), level: level)
                 print("[\(style.title)] \(sim.summary)")
-                while !sim.finished && t < 12 {
+                // only the lively part: once the pieces have settled (or the style is done), fade out quickly
+                let showFor = min(Double(sim.endAt), showcase[style] ?? 4), fade = 0.35
+                while t < showFor + fade {
                     sim.advance(by: dt)
+                    let k = CGFloat(min(1, max(0, 1 - (t - showFor) / fade)))
                     frame(plug: 1, led: true, shake: shake(), title: label, cam: cam()) { c in
                         let s = screenRect
                         c.saveGState()
+                        if k < 1 { c.setAlpha(k); c.beginTransparencyLayer(auxiliaryInfo: nil); c.setAlpha(1) }
                         c.clip(to: CGRect(x: s.minX, y: s.maxY - strip, width: s.width, height: strip))   // the app's overlay strip
                         c.translateBy(x: s.minX, y: s.maxY - strip)
                         PhysicsArt.draw(sim, in: c, light: true)
+                        if k < 1 { c.endTransparencyLayer() }
                         c.restoreGState()
                     }
                     t += dt
@@ -93,8 +102,8 @@ enum DemoReel {
                 for f in 0..<back { frame(plug: 1, led: true, shake: 0, title: label, cam: 1 - CGFloat(f + 1) / CGFloat(back), content: plain) }
                 endCam = 0
             }
-            for _ in 0..<Int(0.4 * fps) { frame(plug: 1, led: true, shake: 0, title: label, cam: endCam, content: plain) }
-            let out = Int(0.3 * fps)
+            if lastSeg { for _ in 0..<Int(0.4 * fps) { frame(plug: 1, led: true, shake: 0, title: label, cam: endCam, content: plain) } }
+            let out = Int(0.2 * fps)
             for f in 0..<out { let k = 1 - CGFloat(f + 1) / CGFloat(out); frame(plug: k, led: false, shake: 0, title: label, cam: endCam, content: plain) }
         }
         print("reel: \(n) frames in \(dir.path)")

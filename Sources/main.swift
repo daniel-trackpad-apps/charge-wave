@@ -1,7 +1,7 @@
 import AppKit
 import ServiceManagement
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let overlay = OverlayController()
     let monitor = PowerMonitor()
     var statusItem: NSStatusItem?
@@ -19,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let lv = CommandLine.arguments.firstIndex(of: "--level").flatMap { $0 + 1 < CommandLine.arguments.count ? Double(CommandLine.arguments[$0 + 1]) : nil }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.playPhysics(st, level: lv) }
         }
+        if let i = CommandLine.arguments.firstIndex(of: "--menu-test"), i + 1 < CommandLine.arguments.count {
+            let id = CommandLine.arguments[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.runMenuTest(id) }
+        }
         if CommandLine.arguments.contains("--demo-charging") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.play(style: .jelly, charging: true) }
         }
@@ -34,7 +38,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(statusClicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         menu.addItem(withTitle: "Show Battery", action: #selector(showBattery), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Demo: Charging Animation", action: #selector(demoCharging), keyEquivalent: "").target = self
         menu.addItem(.separator())
         let anim = menu.addItem(withTitle: "Animation on Connect", action: nil, keyEquivalent: "")
         anim.submenu = animationMenu
@@ -44,10 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             it.target = self
             it.representedObject = id
         }
+        animationMenu.delegate = self
         refreshAnimationMenu()
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Preview Style: Breath", action: #selector(tryBreath), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Preview Style: Shockwave", action: #selector(tryShock), keyEquivalent: "").target = self
         menu.addItem(.separator())
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin(_:)), keyEquivalent: "")
         login.target = self
@@ -62,17 +63,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for it in animationMenu.items { it.state = (it.representedObject as? String) == ConnectAnimation.current ? .on : .off }
     }
 
-    /// Picks what plays when MagSafe connects, and plays it right away so you can see it.
+    /// Picks what plays when MagSafe connects. If its hover preview is already on screen it carries on; otherwise it plays now.
     @objc func chooseAnimation(_ item: NSMenuItem) {
         guard let id = item.representedObject as? String else { return }
         ConnectAnimation.current = id
         refreshAnimationMenu()
         Log.write("Animation on connect: \(id)")
+        if overlay.isPlaying && previewing == id { return }
+        overlay.stop()
+        play(ConnectAnimation.resolve(id))
+    }
+
+    // MARK: hover preview: resting on a name in "Animation on Connect" plays it in the corner while the menu stays open
+
+    private var hoverTimer: Timer?
+    private var previewing: String?
+
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        hoverTimer?.invalidate(); hoverTimer = nil
+        guard let id = item?.representedObject as? String else { return }
+        // a short rest, so names the pointer only passes over on its way down do not start
+        let t = Timer(timeInterval: 0.22, repeats: false) { [weak self] _ in self?.preview(id) }
+        RunLoop.main.add(t, forMode: .common)       // .common: timers in the default mode wait while a menu is open
+        hoverTimer = t
+    }
+
+    func menuDidClose(_ menu: NSMenu) { hoverTimer?.invalidate(); hoverTimer = nil }
+
+    /// `--menu-test ID`: opens "Animation on Connect", rests on ID the way the pointer would, and logs how many frames the
+    /// preview draws while the menu is still open (a menu runs the run loop in its own mode, which can freeze animations)
+    private func runMenuTest(_ id: String) {
+        guard let item = animationMenu.items.first(where: { ($0.representedObject as? String) == id }) else { Log.write("menu-test: no item \(id)"); exit(2) }
+        let hover = Timer(timeInterval: 0.3, repeats: false) { [unowned self] _ in self.menu(self.animationMenu, willHighlight: item) }
+        let check = Timer(timeInterval: 2.0, repeats: false) { [unowned self] _ in
+            Log.write("menu-test \(id): playing=\(self.overlay.isPlaying) frames=\(self.overlay.framesDrawn) in mode \(RunLoop.current.currentMode?.rawValue ?? "?")")
+            self.animationMenu.cancelTracking()
+        }
+        RunLoop.main.add(hover, forMode: .common); RunLoop.main.add(check, forMode: .common)
+        // away from the pointer, so only the simulated rest counts and not whatever the real pointer sits on
+        let scr = NSScreen.main?.visibleFrame ?? .zero
+        let spot = NSEvent.mouseLocation.x > scr.midX ? NSPoint(x: scr.minX + 20, y: scr.maxY - 20) : NSPoint(x: scr.maxX - 260, y: scr.maxY - 20)
+        animationMenu.popUp(positioning: nil, at: spot, in: nil)
+        Log.write("menu-test: menu closed, chosen animation still \(ConnectAnimation.current)")
+        exit(0)
+    }
+
+    /// plays an animation without choosing it; a different one already on screen is replaced at once
+    private func preview(_ id: String) {
+        if overlay.isPlaying && previewing == id { return }
+        overlay.stop()
+        previewing = id
+        Log.write("Preview: \(id)")
         play(ConnectAnimation.resolve(id))
     }
 
     /// MagSafe clicked in: if an animation is still on screen (unplugged and plugged in again), start over right away
     func playOnConnect() {
+        previewing = nil
         overlay.stop()
         play(ConnectAnimation.resolve(ConnectAnimation.current))
     }
@@ -99,17 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LoginItem.set(!LoginItem.isOn)
         item.state = LoginItem.isOn ? .on : .off
     }
-    @objc func showBattery() { overlay.play(style: .jelly) }
-    @objc func demoCharging() { overlay.play(style: .jelly, charging: true) }
-    @objc func tryBreath() { overlay.play(style: .breath) }
-    @objc func tryShock() {
-        // the shockwave bends what's on screen, so it (and only it) needs Screen Recording; without it the wave still plays
-        if !ScreenSnapshot.hasPermission {
-            Log.write("No Screen Recording permission: asking (needed only to warp the screen in the Shockwave style)")
-            CGRequestScreenCaptureAccess()
-        }
-        overlay.play(style: .sunrise)
-    }
+    @objc func showBattery() { previewing = nil; overlay.play(style: .jelly) }
 }
 
 /// What plays when MagSafe connects: the battery, one of the physics animations, or a random one each time.
@@ -181,7 +218,7 @@ if let i = args.firstIndex(of: "--demo-reel"), i + 1 < args.count {
 
 if let i = args.firstIndex(of: "--physics-frames"), i + 1 < args.count {
     // --physics-frames DIR --physics NAME [--level 0.62] [--bg wallpaper.png] [--light]: PNGs of the bottom-left corner
-    let st = args.firstIndex(of: "--physics").flatMap { $0 + 1 < args.count ? PhysicsStyle(rawValue: args[$0 + 1]) : nil } ?? .burst
+    let st = args.firstIndex(of: "--physics").flatMap { $0 + 1 < args.count ? PhysicsStyle(rawValue: args[$0 + 1]) : nil } ?? .pour
     let lv = args.firstIndex(of: "--level").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } ?? 0.62
     let bg = args.firstIndex(of: "--bg").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
     PhysicsDump.run(dir: URL(fileURLWithPath: args[i + 1]), style: st, level: lv, background: bg, light: args.contains("--light"),

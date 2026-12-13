@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Rebuilds docs/demo.gif (and the site's copy): a 15" MacBook Air seen from the front with its whole screen, a MagSafe
-# cable that snaps into the port, then a close-up of the corner by the port for every plug-in animation in turn, over the wallpaper "Radial Sky Blue" that ships
+# cable that snaps into the port, then a close-up of the corner by the port for a showcase of the plug-in animations, over the wallpaper "Radial Sky Blue" that ships
 # with macOS, in light appearance. Needs ffmpeg. Temporary files go to build/demo.
 set -e
 cd "${0:A:h}/.."

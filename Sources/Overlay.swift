@@ -18,7 +18,10 @@ final class OverlayController {
     private var view: MTKView?
     private var renderer: WaveRenderer?
     private var physicsView: PhysicsView?
+    private var driver: FrameDriver?
     var isPlaying: Bool { window != nil }
+    /// frames drawn so far by what is on screen (for the menu test)
+    var framesDrawn: Int { renderer?.frames ?? physicsView?.frames ?? 0 }
     /// opacity of the water (1 = solid, default 0.75); override with `--alpha 1`
     static var liquidOpacity: Float = {
         let a = CommandLine.arguments
@@ -65,6 +68,10 @@ final class OverlayController {
         v.layer?.isOpaque = false
         v.preferredFramesPerSecond = max(60, screen.maximumFramesPerSecond)
         v.delegate = r
+        // MTKView's own timer stops while a menu is open (the hover preview runs under an open menu), so frames are
+        // driven by a display link in the common run-loop modes instead
+        v.isPaused = true
+        v.enableSetNeedsDisplay = false
         let container = NSView(frame: v.frame)
         container.wantsLayer = true
         container.layer?.backgroundColor = .clear
@@ -98,6 +105,7 @@ final class OverlayController {
         }
         window = w; view = v; renderer = r
         w.orderFrontRegardless()
+        let d = FrameDriver(view: v); d.start(); driver = d
     }
 
     private static func makeWindow(frame: NSRect) -> OverlayWindow {
@@ -142,6 +150,7 @@ final class OverlayController {
     }
 
     func stop() {
+        driver?.stop(); driver = nil
         physicsView?.halt(); physicsView = nil
         view?.isPaused = true
         view?.delegate = nil
@@ -256,4 +265,19 @@ enum FrameDump {
         }
         print("frames: \(dir.path)")
     }
+}
+
+/// Draws an MTKView on every display refresh, menus open or not.
+final class FrameDriver: NSObject {
+    private weak var view: MTKView?
+    private var link: CADisplayLink?
+    init(view: MTKView) { self.view = view }
+    func start() {
+        guard let view else { return }
+        let l = view.displayLink(target: self, selector: #selector(tick(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+    func stop() { link?.invalidate(); link = nil }
+    @objc private func tick(_ l: CADisplayLink) { view?.draw() }
 }
