@@ -71,7 +71,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         play(ConnectAnimation.resolve(id))
     }
 
-    func playOnConnect() { play(ConnectAnimation.resolve(ConnectAnimation.current)) }
+    /// MagSafe clicked in: if an animation is still on screen (unplugged and plugged in again), start over right away
+    func playOnConnect() {
+        overlay.stop()
+        play(ConnectAnimation.resolve(ConnectAnimation.current))
+    }
 
     private func play(_ id: String) {
         if overlay.isPlaying { return }

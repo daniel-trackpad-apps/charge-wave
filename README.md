@@ -7,7 +7,7 @@ Or pick one of five physics animations that burst out of that same corner and la
 <p align="center">
   <img src="docs/demo.gif" width="720" alt="Charge Wave: a MagSafe cable snaps into a MacBook and each plug-in animation plays in turn: the water battery, e-waste, magnet, sparks, batteries and a ball pile">
 </p>
-<p align="center"><sub>A 15" MacBook Air with its whole screen: the cable snaps in and each animation plays in turn.</sub></p>
+<p align="center"><sub>A 15" MacBook Air: the cable snaps in, then a close-up of the corner by the port as each animation plays in turn.</sub></p>
 
 <img src="docs/bitcoin-qr.svg" width="150" align="right" alt="Bitcoin QR code: scan to tip">
 

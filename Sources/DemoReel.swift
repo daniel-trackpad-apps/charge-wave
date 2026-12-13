@@ -13,6 +13,8 @@ enum DemoReel {
     static var screenRect: CGRect { CGRect(x: lid.minX + 22, y: lid.minY + 22, width: screen.width, height: screen.height) }
     static var base: CGRect { CGRect(x: lid.minX - 50, y: lid.maxY, width: lid.width + 100, height: 34) }
     static let level = 0.62
+    /// after the cable snaps in, the camera moves in on the bottom-left corner (the port and the screen corner beside it)
+    static let zoomMax: CGFloat = 2, zoomAnchor = CGPoint(x: 140, y: 1312), zoomTime = 0.6
 
     enum Segment { case battery, physics(PhysicsStyle) }
     static let segments: [Segment] = [.battery] + PhysicsStyle.allCases.map { .physics($0) }
@@ -29,15 +31,20 @@ enum DemoReel {
         print("battery frames: \(jelly.count)")
         let dt = 1 / fps
         var n = 0
-        func frame(plug: CGFloat, led: Bool, shake: CGFloat, title: String, content: (CGContext) -> Void) {
+        func frame(plug: CGFloat, led: Bool, shake: CGFloat, title: String, cam: CGFloat = 0, content: (CGContext) -> Void) {
             let c = CGContext(data: nil, width: Int(canvas.width * outScale), height: Int(canvas.height * outScale), bitsPerComponent: 8,
                               bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
             c.scaleBy(x: outScale, y: outScale)
             c.translateBy(x: 0, y: canvas.height); c.scaleBy(x: 1, y: -1)        // y down from here on
-            drawDesk(c, title: title)
+            drawDesk(c)
+            c.saveGState()
+            let e = cam * cam * (3 - 2 * cam), z = 1 + (zoomMax - 1) * e        // smoothstep
+            c.translateBy(x: zoomAnchor.x, y: zoomAnchor.y); c.scaleBy(x: z, y: z); c.translateBy(x: -zoomAnchor.x, y: -zoomAnchor.y)
             c.translateBy(x: shake * sin(CGFloat(n) * 1.9), y: shake * 0.6 * cos(CGFloat(n) * 2.3))
             drawLaptop(c, wall: wall, content: content)
             drawPlug(c, k: plug, led: led)
+            c.restoreGState()
+            drawTitle(c, title: title, over: e)
             let url = dir.appendingPathComponent(String(format: "reel_%04d.png", n)) as CFURL
             if let img = c.makeImage(), let d = CGImageDestinationCreateWithURL(url, UTType.png.identifier as CFString, 1, nil) {
                 CGImageDestinationAddImage(d, img, nil); CGImageDestinationFinalize(d)
@@ -49,15 +56,19 @@ enum DemoReel {
             let title: String
             switch seg { case .battery: title = "Battery"; case .physics(let s): title = s.title }
             let label = "\(i + 1)/\(segments.count)   \(title)"
-            for _ in 0..<Int(0.6 * fps) { frame(plug: 0, led: false, shake: 0, title: label, content: plain) }     // unplugged
+            // the whole screen at first; the camera moves in on the corner after the first connection and stays there
+            // (a moving camera redraws every pixel, which a GIF pays for dearly), then pulls back out at the very end
+            let first = i == 0, lastSeg = i == segments.count - 1, held: CGFloat = first ? 0 : 1
+            for _ in 0..<Int(0.6 * fps) { frame(plug: 0, led: false, shake: 0, title: label, cam: held, content: plain) }     // unplugged
             let slide = Int(0.34 * fps)
-            for f in 0..<slide { let k = CGFloat(f + 1) / CGFloat(slide); frame(plug: k * k, led: false, shake: 0, title: label, content: plain) }
+            for f in 0..<slide { let k = CGFloat(f + 1) / CGFloat(slide); frame(plug: k * k, led: false, shake: 0, title: label, cam: held, content: plain) }
             var t = 0.0
-            func shake() -> CGFloat { 3 * CGFloat(exp(-16 * t)) }
+            func shake() -> CGFloat { let s = 3 * exp(-16 * t); return s < 0.15 ? 0 : CGFloat(s) }
+            func cam() -> CGFloat { first ? CGFloat(min(1, t / zoomTime)) : 1 }
             switch seg {
             case .battery:
                 for img in jelly {
-                    frame(plug: 1, led: true, shake: shake(), title: label) { c in drawScreenImage(c, img) }
+                    frame(plug: 1, led: true, shake: shake(), title: label, cam: cam()) { c in drawScreenImage(c, img) }
                     t += dt
                 }
             case .physics(let style):
@@ -65,7 +76,7 @@ enum DemoReel {
                 print("[\(style.title)] \(sim.summary)")
                 while !sim.finished && t < 12 {
                     sim.advance(by: dt)
-                    frame(plug: 1, led: true, shake: shake(), title: label) { c in
+                    frame(plug: 1, led: true, shake: shake(), title: label, cam: cam()) { c in
                         let s = screenRect
                         c.saveGState()
                         c.clip(to: CGRect(x: s.minX, y: s.maxY - strip, width: s.width, height: strip))   // the app's overlay strip
@@ -76,9 +87,15 @@ enum DemoReel {
                     t += dt
                 }
             }
-            for _ in 0..<Int(0.5 * fps) { frame(plug: 1, led: true, shake: 0, title: label, content: plain) }
+            var endCam: CGFloat = 1
+            if lastSeg {                            // the camera pulls back out to the whole screen
+                let back = Int(zoomTime * fps)
+                for f in 0..<back { frame(plug: 1, led: true, shake: 0, title: label, cam: 1 - CGFloat(f + 1) / CGFloat(back), content: plain) }
+                endCam = 0
+            }
+            for _ in 0..<Int(0.4 * fps) { frame(plug: 1, led: true, shake: 0, title: label, cam: endCam, content: plain) }
             let out = Int(0.3 * fps)
-            for f in 0..<out { let k = 1 - CGFloat(f + 1) / CGFloat(out); frame(plug: k, led: false, shake: 0, title: label, content: plain) }
+            for f in 0..<out { let k = 1 - CGFloat(f + 1) / CGFloat(out); frame(plug: k, led: false, shake: 0, title: label, cam: endCam, content: plain) }
         }
         print("reel: \(n) frames in \(dir.path)")
     }
@@ -100,8 +117,17 @@ enum DemoReel {
         c.drawLinearGradient(g, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
     }
 
-    private static func drawDesk(_ c: CGContext, title: String) {
+    private static func drawDesk(_ c: CGContext) {
         gradient(c, [rgb(32, 35, 39), rgb(18, 20, 22)], from: .zero, to: CGPoint(x: 0, y: canvas.height))
+    }
+
+    /// the segment's name at the top; once the camera has moved in it sits on a dark pill over the wallpaper
+    private static func drawTitle(_ c: CGContext, title: String, over e: CGFloat) {
+        if e > 0 {
+            c.setFillColor(rgb(18, 20, 22, 0.78 * e))
+            c.addPath(CGPath(roundedRect: CGRect(x: lid.minX - 22, y: 16, width: lid.width + 44, height: 66), cornerWidth: 33, cornerHeight: 33, transform: nil))
+            c.fillPath()
+        }
         let ns = NSGraphicsContext(cgContext: c, flipped: true)
         NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = ns
         let font = NSFont.systemFont(ofSize: 40, weight: .semibold)

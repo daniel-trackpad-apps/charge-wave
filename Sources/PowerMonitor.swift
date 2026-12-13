@@ -99,9 +99,15 @@ final class PowerMonitor {
         lastMagSafePowered = lastAC && (PortProbe.magSafeConnected() ?? false)
     }
 
+    /// whether external power was already there when this burst of changes began (to tell USB-C apart)
+    private var acAtStart = false
+    private var usbcReported = false
+    private var lastFired = Date.distantPast
+
     private func powerChanged() {
-        // Port negotiation and the power-source update don't arrive at exactly the same time,
-        // so look again for a short while.
+        // Port negotiation, the MagSafe port's state and the power-source update don't arrive together, and a quick
+        // unplug + replug can come as a single notification. So after every change, keep looking for 3 s.
+        if pending == nil { acAtStart = lastAC; usbcReported = false }
         pending?.cancel()
         evaluate(attempt: 0)
     }
@@ -117,27 +123,31 @@ final class PowerMonitor {
         }
 
         if magSafePowered && !lastMagSafePowered {
-            lastMagSafePowered = true
-            lastAC = ac
-            if !suppressed {
+            // a flicker while the port negotiates isn't a new connection: a real unplug + replug takes longer than 1.2 s
+            if !suppressed && Date().timeIntervalSince(lastFired) > 1.2 {
+                lastFired = Date()
                 Log.write("⚡️ MagSafe connected — playing animation")
                 onMagSafeConnected?()
             }
-            return
-        }
-        if ac && !lastAC && !ms {
-            // AC arrived but MagSafe not (yet) active: retry briefly, then decide it's USB-C.
-            if attempt < 12 {
-                let item = DispatchWorkItem { [weak self] in self?.evaluate(attempt: attempt + 1) }
-                pending = item
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: item)
-                return
-            }
-            Log.write("🔌 Power via USB-C — not playing")
-            if !suppressed { onUSBCConnected?() }
+        } else if !magSafePowered && lastMagSafePowered {
+            Log.write("MagSafe disconnected")
         }
         lastAC = ac
         lastMagSafePowered = magSafePowered
+
+        let last = 20                                   // 20 × 0.15 s = 3 s
+        if attempt < last {
+            let item = DispatchWorkItem { [weak self] in self?.evaluate(attempt: attempt + 1) }
+            pending = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: item)
+            return
+        }
+        pending = nil
+        if ac && !ms && !acAtStart && !usbcReported {   // power came in, but never through MagSafe
+            usbcReported = true
+            Log.write("🔌 Power via USB-C — not playing")
+            if !suppressed { onUSBCConnected?() }
+        }
     }
 }
 

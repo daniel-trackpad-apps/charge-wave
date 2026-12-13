@@ -43,7 +43,11 @@ final class CornerPhysics {
     static let steel = Mat(e: 0.3, mu: 0.06, dens: 3, mag: true), iron = Mat(e: 0.08, mu: 0.4, dens: 3, mag: true)
     static let cellMat = Mat(e: 0.25, mu: 0.35, dens: 0.6, mag: false), beadMat = Mat(e: 0.05, mu: 1.2, dens: 1, mag: false)
 
+    /// how much bigger than 1 pt per unit the world is drawn: every piece, throw and pile scales with it
+    static let zoom: Float = 1.3
+
     let style: PhysicsStyle
+    /// the world's size in its own units (the screen strip divided by `zoom`)
     let w: Float, h: Float, level: Float
     var cx: Float { 6 }
     var cy: Float { h - 6 }
@@ -66,7 +70,7 @@ final class CornerPhysics {
     private(set) var summary = ""
 
     init(style: PhysicsStyle, width: Float, height: Float, level: Double) {
-        self.style = style; w = width; h = height; self.level = Float(min(max(level, 0.02), 1))
+        self.style = style; w = width / Self.zoom; h = height / Self.zoom; self.level = Float(min(max(level, 0.02), 1))
         build()
         queue.sort { $0.t < $1.t }
         flash = 1
@@ -104,8 +108,8 @@ final class CornerPhysics {
         }
     }
 
-    private func addBody(_ kind: Kind, _ m: Mat, x cx: Float, y cy: Float, vx: Float, vy: Float, ang: Float, spin: Float) {
-        let pts = Self.shape(kind)
+    private func addBody(_ kind: Kind, _ m: Mat, x cx: Float, y cy: Float, vx: Float, vy: Float, ang: Float, spin: Float, radius: Float? = nil) {
+        let pts = radius.map { [SIMD3<Float>(0, 0, $0)] } ?? Self.shape(kind)
         let mx = pts.reduce(0) { $0 + $1.x } / Float(pts.count), my = pts.reduce(0) { $0 + $1.y } / Float(pts.count)
         let c = cos(ang), s = sin(ang), bi = bodies.count, first = parts.count
         var loc: [SIMD2<Float>] = []
@@ -196,12 +200,14 @@ final class CornerPhysics {
                     let a = th + 5 * sin(self.simT * wf * 6.283 + wp) + R(-2, 2)
                     let dx = cos(Self.rad(a)), dy = -sin(Self.rad(a)), j = R(-5, 5)
                     // the spout may be buried by its own pile: the stream then comes out at the pile's surface
+                    // mostly small balls, some medium, a few big ones: a big ball is heavier and shoulders the small ones aside
+                    let u = R(0, 1), r = u < 0.55 ? R(3, 4.4) : u < 0.85 ? R(4.4, 6.2) : R(6.2, 8.6)
                     var d: Float = 12
                     while d < 260 {
                         let x = self.cx + dx * d - dy * j, y = self.cy + dy * d + dx * j
-                        if self.isFree(x, y, 5.4) {
+                        if self.isFree(x, y, r) {
                             let sp = R(520, 600) * pw
-                            self.addBody(.bead, Self.beadMat, x: x, y: y, vx: dx * sp, vy: dy * sp, ang: 0, spin: 0)
+                            self.addBody(.bead, Self.beadMat, x: x, y: y, vx: dx * sp, vy: dy * sp, ang: 0, spin: 0, radius: r)
                             return true
                         }
                         d += 5

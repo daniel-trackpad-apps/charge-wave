@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Rebuilds docs/demo.gif (and the site's copy): a 15" MacBook Air seen from the front with its whole screen, a MagSafe
-# cable that snaps into the port, and every plug-in animation in turn, over the wallpaper "Radial Sky Blue" that ships
+# cable that snaps into the port, then a close-up of the corner by the port for every plug-in animation in turn, over the wallpaper "Radial Sky Blue" that ships
 # with macOS, in light appearance. Needs ffmpeg. Temporary files go to build/demo.
 set -e
 cd "${0:A:h}/.."
@@ -15,7 +15,7 @@ ffmpeg -loglevel error -y -i $D/wall_src.png -vf "scale=1710:1710,crop=1710:1112
 "$B" --render-frames $D/jelly --fps $FPS --level 0.62 --light --bg $D/wall.png        # the battery, 4 s
 "$B" --demo-reel $D/reel --jelly-frames $D/jelly --bg $D/wall.png --fps $FPS           # everything else, and the laptop
 ffmpeg -loglevel error -y -framerate $FPS -i $D/reel/reel_%04d.png \
-  -vf "format=rgb24,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" \
+  -vf "scale=800:-2:flags=lanczos,format=rgb24,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
   -loop 0 docs/demo.gif
 cp docs/demo.gif site/demo.gif
 ls -lh docs/demo.gif

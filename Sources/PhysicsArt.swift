@@ -14,6 +14,8 @@ enum PhysicsArt {
         guard alpha > 0 else { return }
         ctx.saveGState()
         if alpha < 1 { ctx.setAlpha(alpha); ctx.beginTransparencyLayer(auxiliaryInfo: nil); ctx.setAlpha(1) }
+        let z = CGFloat(CornerPhysics.zoom)
+        ctx.scaleBy(x: z, y: z)          // world units → points, anchored at the top-left; the floor lands on the screen edge
         let h = CGFloat(sim.h)
 
         if sim.flash > 0 {           // the moment of contact, at the screen corner nearest the port
