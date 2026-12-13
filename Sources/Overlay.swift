@@ -17,6 +17,7 @@ final class OverlayController {
     private var window: OverlayWindow?
     private var view: MTKView?
     private var renderer: WaveRenderer?
+    private var physicsView: PhysicsView?
     var isPlaying: Bool { window != nil }
     /// opacity of the water (1 = solid, default 0.75); override with `--alpha 1`
     static var liquidOpacity: Float = {
@@ -55,16 +56,7 @@ final class OverlayController {
         if style == .jelly && !reduce { r.fluid = JellyFluid(level: level, charging: isCharging) }
         Log.write("[\(style.title)] showing: battery \(Int((level * 100).rounded()))%, \(isCharging ? "charging (squirt)" : "not charging / full (no squirt)"), \(lightUI ? "light" : "dark") appearance")
 
-        let w = OverlayWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
-        w.setFrame(screen.frame, display: false)
-        w.isOpaque = false
-        w.backgroundColor = .clear
-        w.hasShadow = false
-        w.ignoresMouseEvents = true
-        w.level = .screenSaver
-        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        w.isReleasedWhenClosed = false
-        w.animationBehavior = .none
+        let w = Self.makeWindow(frame: screen.frame)
 
         let v = MTKView(frame: NSRect(origin: .zero, size: screen.frame.size), device: MetalContext.shared.device)
         v.colorPixelFormat = .bgra8Unorm
@@ -108,7 +100,49 @@ final class OverlayController {
         w.orderFrontRegardless()
     }
 
+    private static func makeWindow(frame: NSRect) -> OverlayWindow {
+        let w = OverlayWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        w.setFrame(frame, display: false)
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = false
+        w.ignoresMouseEvents = true
+        w.level = .screenSaver
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        w.isReleasedWhenClosed = false
+        w.animationBehavior = .none
+        return w
+    }
+
+    /// One of the physics plug-in animations, in a click-through strip along the bottom of the built-in screen.
+    /// With Reduce Motion on, the calm battery plays instead.
+    func playPhysics(_ style: PhysicsStyle, level forcedLevel: Double? = nil) {
+        if isPlaying { return }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { play(style: .jelly); return }
+        let screen = NSScreen.builtIn ?? NSScreen.main ?? NSScreen.screens[0]
+        let strip = NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: min(640, screen.frame.height))
+        let level = forcedLevel ?? PortProbe.batteryLevel()
+        let light = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .aqua
+        let sim = CornerPhysics(style: style, width: Float(strip.width), height: Float(strip.height), level: level)
+        Log.write("[\(style.title)] showing: battery \(Int((level * 100).rounded()))%, \(sim.summary), \(light ? "light" : "dark") appearance")
+        let w = Self.makeWindow(frame: strip)
+        let v = PhysicsView(frame: NSRect(origin: .zero, size: strip.size), sim: sim, light: light)
+        let started = CACurrentMediaTime()
+        v.onFinish = { [weak self, weak v] in
+            guard let self, let v else { return }
+            let secs = CACurrentMediaTime() - started
+            Log.write(String(format: "[\(style.title)] finished: %d frames in %.2f s (%.0f fps, slowest frame %.1f ms, display %d Hz)",
+                             v.frames, secs, Double(v.frames) / secs, v.worstFrame * 1000, screen.maximumFramesPerSecond))
+            self.stop()
+        }
+        w.contentView = v
+        window = w; physicsView = v
+        w.orderFrontRegardless()
+        v.start()
+    }
+
     func stop() {
+        physicsView?.halt(); physicsView = nil
         view?.isPaused = true
         view?.delegate = nil
         window?.orderOut(nil)

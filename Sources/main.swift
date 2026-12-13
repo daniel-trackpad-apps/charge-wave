@@ -8,11 +8,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         for st in WaveStyle.allCases { _ = MetalContext.shared.pipeline(st.fragmentName) }   // warm up every style
-        monitor.onMagSafeConnected = { [weak self] in self?.overlay.play() }
+        monitor.onMagSafeConnected = { [weak self] in self?.playOnConnect() }
         monitor.start()
         setupStatusItem()
         if CommandLine.arguments.contains("--demo") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.play() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.playOnConnect() }
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--physics"), i + 1 < CommandLine.arguments.count,
+           let st = PhysicsStyle(rawValue: CommandLine.arguments[i + 1]) {
+            let lv = CommandLine.arguments.firstIndex(of: "--level").flatMap { $0 + 1 < CommandLine.arguments.count ? Double(CommandLine.arguments[$0 + 1]) : nil }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.playPhysics(st, level: lv) }
         }
         if CommandLine.arguments.contains("--demo-charging") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.play(style: .jelly, charging: true) }
@@ -31,6 +36,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Show Battery", action: #selector(showBattery), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Demo: Charging Animation", action: #selector(demoCharging), keyEquivalent: "").target = self
         menu.addItem(.separator())
+        let anim = menu.addItem(withTitle: "Animation on Connect", action: nil, keyEquivalent: "")
+        anim.submenu = animationMenu
+        for (id, title) in ConnectAnimation.choices {
+            if id == ConnectAnimation.random { animationMenu.addItem(.separator()) }
+            let it = animationMenu.addItem(withTitle: title, action: #selector(chooseAnimation(_:)), keyEquivalent: "")
+            it.target = self
+            it.representedObject = id
+        }
+        refreshAnimationMenu()
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Preview Style: Breath", action: #selector(tryBreath), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Preview Style: Shockwave", action: #selector(tryShock), keyEquivalent: "").target = self
         menu.addItem(.separator())
@@ -39,6 +54,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(withTitle: "Quit Charge Wave", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem = item
+    }
+
+    private let animationMenu = NSMenu()
+
+    private func refreshAnimationMenu() {
+        for it in animationMenu.items { it.state = (it.representedObject as? String) == ConnectAnimation.current ? .on : .off }
+    }
+
+    /// Picks what plays when MagSafe connects, and plays it right away so you can see it.
+    @objc func chooseAnimation(_ item: NSMenuItem) {
+        guard let id = item.representedObject as? String else { return }
+        ConnectAnimation.current = id
+        refreshAnimationMenu()
+        Log.write("Animation on connect: \(id)")
+        play(ConnectAnimation.resolve(id))
+    }
+
+    func playOnConnect() { play(ConnectAnimation.resolve(ConnectAnimation.current)) }
+
+    private func play(_ id: String) {
+        if overlay.isPlaying { return }
+        ConnectAnimation.lastPlayed = id
+        if let st = PhysicsStyle(rawValue: id) { overlay.playPhysics(st) } else { overlay.play() }
     }
 
     @objc func statusClicked(_ sender: NSStatusBarButton) {
@@ -67,6 +105,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CGRequestScreenCaptureAccess()
         }
         overlay.play(style: .sunrise)
+    }
+}
+
+/// What plays when MagSafe connects: the battery, one of the physics animations, or a random one each time.
+enum ConnectAnimation {
+    static let battery = "battery", random = "random"
+    private static let key = "connectAnimation"
+    static let choices: [(String, String)] = [(battery, "Battery")] + PhysicsStyle.allCases.map { ($0.rawValue, $0.title) }
+        + [(random, "Random Each Time")]
+    static var current: String {
+        get {
+            let v = UserDefaults.standard.string(forKey: key) ?? battery
+            return choices.contains { $0.0 == v } ? v : battery
+        }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+    /// the animation that played last, so "Random Each Time" never shows the same one twice in a row
+    static var lastPlayed: String? {
+        get { UserDefaults.standard.string(forKey: "lastAnimation") }
+        set { UserDefaults.standard.set(newValue, forKey: "lastAnimation") }
+    }
+    /// "random" → one of the real choices, never the one that played last
+    static func resolve(_ id: String) -> String {
+        guard id == random else { return id }
+        let pool = choices.map(\.0).filter { $0 != random && $0 != lastPlayed }
+        return pool.randomElement() ?? battery
     }
 }
 
@@ -99,6 +163,25 @@ if args.contains("--fluid-test") {
         print(String(format: "level %.2f: n=%d surface=%.1f expected=%.1f  init %.1f ms, worst sim frame %.2f ms",
                      lv, f.count, f.surfaceY(), expect, (t1 - t0) * 1000, worst * 1000))
     }
+    exit(0)
+}
+
+if let i = args.firstIndex(of: "--demo-reel"), i + 1 < args.count {
+    // --demo-reel DIR --jelly-frames JDIR --bg wall.png [--fps 15]: frames of the README GIF (see tools/make-demo.sh)
+    let jd = args.firstIndex(of: "--jelly-frames").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "build/demo/jelly"
+    let bg = args.firstIndex(of: "--bg").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "build/demo/wall.png"
+    let fps = args.firstIndex(of: "--fps").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } ?? 15
+    DemoReel.run(dir: URL(fileURLWithPath: args[i + 1]), jellyDir: URL(fileURLWithPath: jd), background: bg, fps: fps)
+    exit(0)
+}
+
+if let i = args.firstIndex(of: "--physics-frames"), i + 1 < args.count {
+    // --physics-frames DIR --physics NAME [--level 0.62] [--bg wallpaper.png] [--light]: PNGs of the bottom-left corner
+    let st = args.firstIndex(of: "--physics").flatMap { $0 + 1 < args.count ? PhysicsStyle(rawValue: args[$0 + 1]) : nil } ?? .burst
+    let lv = args.firstIndex(of: "--level").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } ?? 0.62
+    let bg = args.firstIndex(of: "--bg").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+    PhysicsDump.run(dir: URL(fileURLWithPath: args[i + 1]), style: st, level: lv, background: bg, light: args.contains("--light"),
+                    times: [0.1, 0.3, 0.6, 1.0, 1.6, 2.4, 3.5, 5.0])
     exit(0)
 }
 

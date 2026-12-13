@@ -1,22 +1,21 @@
 #!/bin/zsh
-# Rebuilds docs/demo.gif: the bottom-left corner of a MacBook Air display at native Retina resolution (2×),
-# light appearance, over the MacBook Air (M4) wallpaper "Radial Sky Blue" that ships with macOS. Needs ffmpeg. Temporary files go to build/demo.
+# Rebuilds docs/demo.gif (and the site's copy): a 15" MacBook Air seen from the front with its whole screen, a MagSafe
+# cable that snaps into the port, and every plug-in animation in turn, over the wallpaper "Radial Sky Blue" that ships
+# with macOS, in light appearance. Needs ffmpeg. Temporary files go to build/demo.
 set -e
 cd "${0:A:h}/.."
 ./build.sh
 B="build/Charge Wave.app/Contents/MacOS/ChargeWave"
 D=build/demo
-rm -rf $D && mkdir -p $D/all docs
+FPS=15
+rm -rf $D && mkdir -p $D docs
 sips -s format png "/System/Library/Desktop Pictures/Radial Sky Blue.heic" --out $D/wall_src.png >/dev/null
-# fill the 1710×1112 pt (2×) screen the way macOS does: scale to cover, crop the middle
-ffmpeg -loglevel error -y -i $D/wall_src.png -vf "scale=3420:3420,crop=3420:2224:0:598" $D/wall.png
-"$B" --render-frames $D/seq --fps 25 --level 0.62 --light --scale 2 --crop 0,712,540,400 --bg $D/wall.png
-n=0
-add() { cp "$1" $D/all/a_$(printf %04d $n).png; n=$((n + 1)) }
-for i in {1..15}; do add $D/seq/seq_0000.png; done                     # 0.6 s before the plug-in
-for f in $D/seq/seq_*.png; do add $f; done
-for i in {1..15}; do add $D/seq/seq_0000.png; done                     # 0.6 s rest before looping
-ffmpeg -loglevel error -y -framerate 25 -i $D/all/a_%04d.png \
+# fill the 1710×1112 pt screen the way macOS does: scale to cover, crop the middle
+ffmpeg -loglevel error -y -i $D/wall_src.png -vf "scale=1710:1710,crop=1710:1112:0:299" $D/wall.png
+"$B" --render-frames $D/jelly --fps $FPS --level 0.62 --light --bg $D/wall.png        # the battery, 4 s
+"$B" --demo-reel $D/reel --jelly-frames $D/jelly --bg $D/wall.png --fps $FPS           # everything else, and the laptop
+ffmpeg -loglevel error -y -framerate $FPS -i $D/reel/reel_%04d.png \
   -vf "format=rgb24,split[a][b];[a]palettegen=max_colors=256:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" \
   -loop 0 docs/demo.gif
-echo "docs/demo.gif"
+cp docs/demo.gif site/demo.gif
+ls -lh docs/demo.gif
