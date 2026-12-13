@@ -18,10 +18,10 @@ final class OverlayController {
     private var view: MTKView?
     private var renderer: WaveRenderer?
     var isPlaying: Bool { window != nil }
-    /// opacity of the water (1 = solid); `--alpha 0.75` on the command line
+    /// opacity of the water (1 = solid, default 0.75); override with `--alpha 1`
     static var liquidOpacity: Float = {
         let a = CommandLine.arguments
-        return a.firstIndex(of: "--alpha").flatMap { $0 + 1 < a.count ? Float(a[$0 + 1]) : nil } ?? 1
+        return a.firstIndex(of: "--alpha").flatMap { $0 + 1 < a.count ? Float(a[$0 + 1]) : nil } ?? 0.75
     }()
 
     static func makeUniforms(sizePt: CGSize, scale: CGFloat, intensity: Float, reduceMotion: Bool) -> WaveUniforms {
@@ -119,10 +119,10 @@ final class OverlayController {
 
 /// Renders frames offscreen over a background image (also used as the "snapshot") and writes PNGs.
 enum FrameDump {
-    static func run(dir: URL, background: String?, times: [Float], style: WaveStyle, charging: Bool = true, level: Double? = nil, light: Bool = false, widthPt: Int = 1710, heightPt: Int = 1112) {
+    static func run(dir: URL, background: String?, times: [Float], style: WaveStyle, charging: Bool = true, level: Double? = nil, light: Bool = false, scale: Int = 1, crop: CGRect? = nil, widthPt: Int = 1710, heightPt: Int = 1112) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let ctx = MetalContext.shared
-        let W = widthPt, H = heightPt
+        let W = widthPt * scale, H = heightPt * scale        // pixels
         let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: W, height: H, mipmapped: false)
         td.usage = [.renderTarget]; td.storageMode = .shared
         let tex = ctx.device.makeTexture(descriptor: td)!
@@ -140,7 +140,7 @@ enum FrameDump {
         }
         var sheet: [CGImage] = []
         var seqIndex = 0
-        var u = OverlayController.makeUniforms(sizePt: CGSize(width: W, height: H), scale: 1, intensity: 1, reduceMotion: false)
+        var u = OverlayController.makeUniforms(sizePt: CGSize(width: widthPt, height: heightPt), scale: CGFloat(scale), intensity: 1, reduceMotion: false)
         u.hasCapture = snap == nil ? 0 : 1
         u.level = Float(level ?? PortProbe.batteryLevel())
         u.color3.w = light ? 1 : 0
@@ -176,16 +176,24 @@ enum FrameDump {
             let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: W, pixelsHigh: H, bitsPerSample: 8, samplesPerPixel: 4,
                                        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: W * 4, bitsPerPixel: 32)!
             _ = out.withUnsafeBufferPointer { memcpy(rep.bitmapData!, $0.baseAddress!, W * H * 4) }
+            rep.size = NSSize(width: widthPt, height: heightPt)      // draw the HUD in points
             if style.hasHUD, let g = NSGraphicsContext(bitmapImageRep: rep) {
                 NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = g
                 if style == .jelly { JellyHUD.draw(center: JellyHUD.batteryCenter, state: st) } else {
-                ChargeHUD.draw(center: CGPoint(x: W / 2, y: H / 2), state: st,
+                ChargeHUD.draw(center: CGPoint(x: widthPt / 2, y: heightPt / 2), state: st,
                               glow: NSColor(calibratedRed: CGFloat(u.color.x), green: CGFloat(u.color.y), blue: CGFloat(u.color.z), alpha: 1)) }
                 NSGraphicsContext.restoreGraphicsState()
             }
             if times.count > 20 {                       // a sequence: stream PNGs, keep nothing in memory
                 let url = dir.appendingPathComponent(String(format: "seq_%04d.png", seqIndex)); seqIndex += 1
-                try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                // optional crop, given in points from the top-left corner
+                if let crop, let full = rep.cgImage,
+                   let sub = full.cropping(to: CGRect(x: crop.minX * CGFloat(scale), y: crop.minY * CGFloat(scale),
+                                                      width: crop.width * CGFloat(scale), height: crop.height * CGFloat(scale))) {
+                    try? NSBitmapImageRep(cgImage: sub).representation(using: .png, properties: [:])?.write(to: url)
+                } else {
+                    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                }
                 continue
             }
             let url = dir.appendingPathComponent(String(format: "f_%.2f.jpg", t))

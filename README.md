@@ -3,6 +3,11 @@
 A tiny macOS menu-bar app. When you plug in **MagSafe**, a battery appears in the bottom-left corner of the
 screen, right next to the port, and fills with water from a real-time fluid simulation up to your current charge.
 
+<p align="center">
+  <img src="docs/demo.gif" width="540" alt="Charge Wave: plugging in MagSafe fills a battery with water up to the current charge">
+</p>
+<p align="center"><sub>The bottom-left corner of a MacBook Air screen at actual size, right after plugging in MagSafe.</sub></p>
+
 ## What it does
 - **MagSafe only.** Plugging in over USB-C doesn't trigger it, and neither does waking from sleep.
 - **Real physics.** The amount of water matches your charge: the jet is thicker when there's more to move,
@@ -27,8 +32,9 @@ open "build/Charge Wave.app" --args --demo-charging   # play it right away, as i
 Developer flags:
 - `--probe` – print the state of the ports and the power adapter.
 - `--fluid-test` – check the simulation's volume calibration and timing.
-- `--alpha 0.75` – water opacity (1 = solid).
-- `--render-frames <dir> [--level 0.6] [--light] [--fps 25]` – render frames offscreen, without a window.
+- `--alpha 1` – water opacity (default 0.75; 1 = solid).
+- `--render-frames <dir> [--level 0.6] [--light] [--fps 25] [--scale 2] [--crop x,y,w,h]` – render frames offscreen, without a window.
+- `tools/make-demo.sh` – rebuilds the demo GIF above (needs ffmpeg).
 
 ## How it works
 **Detecting MagSafe.** Physical ports show up in the IORegistry as `IOPort` objects. The MagSafe port has

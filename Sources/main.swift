@@ -98,7 +98,13 @@ if let i = args.firstIndex(of: "--render-frames"), i + 1 < args.count {
     FrameDump.run(dir: URL(fileURLWithPath: args[i + 1]), background: bgPath, times: times, style: style,
                   charging: !args.contains("--idle"),
                   level: args.firstIndex(of: "--level").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil },
-                  light: args.contains("--light"))
+                  light: args.contains("--light"),
+                  scale: args.firstIndex(of: "--scale").flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } ?? 1,
+                  crop: args.firstIndex(of: "--crop").flatMap { i -> CGRect? in
+                      guard i + 1 < args.count else { return nil }
+                      let v = args[i + 1].split(separator: ",").compactMap { Double($0) }
+                      return v.count == 4 ? CGRect(x: v[0], y: v[1], width: v[2], height: v[3]) : nil
+                  })
     exit(0)
 }
 

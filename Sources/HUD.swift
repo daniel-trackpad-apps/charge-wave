@@ -72,7 +72,7 @@ enum JellyHUD {
         if light { NSColor.black.withAlphaComponent(0.12).setStroke(); pill.lineWidth = 1; pill.stroke() }
         if showBolt, let bolt {
             let bs = bolt.size
-            bolt.draw(in: NSRect(x: padX, y: -bs.height / 2, width: bs.width, height: bs.height), from: .zero, operation: .sourceOver, fraction: 1)
+            bolt.draw(in: NSRect(x: padX, y: -bs.height / 2, width: bs.width, height: bs.height), from: .zero, operation: .sourceOver, fraction: state.alpha)   // NSImage ignores the context alpha
         }
         text.draw(at: NSPoint(x: padX + bw + gap, y: -ts.height / 2 + 0.5), withAttributes: attrs)
         ctx.restoreGState()
