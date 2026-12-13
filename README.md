@@ -8,6 +8,20 @@ screen, right next to the port, and fills with water from a real-time fluid simu
 </p>
 <p align="center"><sub>The bottom-left corner of a MacBook Air screen at actual size, right after plugging in MagSafe.</sub></p>
 
+<img src="docs/bitcoin-qr.svg" width="150" align="right" alt="Bitcoin QR code: scan to tip">
+
+**Your battery fills with water. The tip jar fills with sats.**
+
+Charge Wave is free and open source, with no ads and no tracking. If it made plugging in a little nicer, drop a few sats in the jar <img src="docs/bitcoin-coin.svg" height="20" alt="₿" align="top">
+
+```
+bc1qzr9dywd2un4ff2xuhyqak0gs779cdrrfvsah9f
+```
+
+<sub>Click the copy icon on the address, or scan the code. Prefer fiat? [Buy me a coffee on Ko-fi](https://ko-fi.com/daniel553).</sub>
+
+<br clear="right">
+
 ## Install
 1. Download the **ChargeWave .dmg** from the [latest release](https://github.com/daniel-trackpad-apps/charge-wave/releases/latest).
 2. Open it and drag **Charge Wave** into **Applications**.
@@ -62,4 +76,4 @@ as an AirPods charging case contain it too.
 into a smooth water surface with clean edges.
 
 ---
-A personal project, not affiliated with Apple. MagSafe is a trademark of Apple Inc.
+Free and open source under the [MIT License](LICENSE). Not affiliated with Apple. MagSafe is a trademark of Apple Inc.
