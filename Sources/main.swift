@@ -1,0 +1,107 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let overlay = OverlayController()
+    let monitor = PowerMonitor()
+    var statusItem: NSStatusItem?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        for st in WaveStyle.allCases { _ = MetalContext.shared.pipeline(st.fragmentName) }   // warm up every style
+        monitor.onMagSafeConnected = { [weak self] in self?.overlay.play() }
+        if !ScreenSnapshot.hasPermission {
+            Log.write("אין הרשאת הקלטת מסך: מבקש (בלעדיה אין עיקום של תוכן המסך)")
+            CGRequestScreenCaptureAccess()
+        }
+        monitor.start()
+        setupStatusItem()
+        if CommandLine.arguments.contains("--demo") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.play() }
+        }
+        if CommandLine.arguments.contains("--demo-charging") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.overlay.play(style: .jelly, charging: true) }
+        }
+    }
+
+    private let menu = NSMenu()
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "bolt.circle", accessibilityDescription: "גל טעינה")
+        item.button?.toolTip = "לחיצה: הצג סוללה · לחיצה ימנית: תפריט"
+        item.button?.target = self
+        item.button?.action = #selector(statusClicked(_:))
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        menu.userInterfaceLayoutDirection = .rightToLeft
+        menu.addItem(withTitle: "הצג סוללה", action: #selector(showBattery), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "הדגמה: שפריץ כאילו בטעינה", action: #selector(demoCharging), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "נסה: נשימה", action: #selector(tryBreath), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "נסה: גל הדף (הגרסה הקודמת)", action: #selector(tryShock), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "יציאה", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        statusItem = item
+    }
+
+    @objc func statusClicked(_ sender: NSStatusBarButton) {
+        let ev = NSApp.currentEvent
+        if ev?.type == .rightMouseUp || ev?.modifierFlags.contains(.control) == true {
+            statusItem?.menu = menu
+            statusItem?.button?.performClick(nil)
+            statusItem?.menu = nil
+        } else {
+            showBattery()
+        }
+    }
+
+    @objc func showBattery() { overlay.play(style: .jelly) }
+    @objc func demoCharging() { overlay.play(style: .jelly, charging: true) }
+    @objc func tryBreath() { overlay.play(style: .breath) }
+    @objc func tryShock() { overlay.play(style: .sunrise) }
+}
+
+let args = CommandLine.arguments
+
+if args.contains("--probe") {
+    print(PortProbe.describe())
+    exit(0)
+}
+if args.contains("--fluid-test") {
+    // calibration: how high does the settled jelly stand for a given level?
+    for lv in [0.2, 0.39, 0.7, 1.0] {
+        let t0 = CACurrentMediaTime()
+        let f = JellyFluid(level: lv)
+        let t1 = CACurrentMediaTime()
+        var worst = 0.0
+        var t = 0.0
+        var at15 = 0
+        while t < 3.4 {
+            let a = CACurrentMediaTime(); t += 1.0 / 60; f.advance(to: t); worst = max(worst, CACurrentMediaTime() - a)
+            if at15 == 0 && t >= 1.5 { at15 = f.count }
+        }
+        print("  emitted by 1.5s: \(at15)/\(f.target)")
+        let expect = -123 + Float(lv) * 246
+        print(String(format: "level %.2f: n=%d surface=%.1f expected=%.1f  init %.1f ms, worst sim frame %.2f ms",
+                     lv, f.count, f.surfaceY(), expect, (t1 - t0) * 1000, worst * 1000))
+    }
+    exit(0)
+}
+
+if let i = args.firstIndex(of: "--render-frames"), i + 1 < args.count {
+    // default: a 15-frame contact sheet; --fps N renders a smooth sequence (used for the README demo)
+    let fps = args.firstIndex(of: "--fps").flatMap { $0 + 1 < args.count ? Float(args[$0 + 1]) : nil }
+    let times: [Float] = fps.map { f in (0..<Int(4.0 * f)).map { Float($0) / f } }
+        ?? stride(from: Float(0.05), through: 3.95, by: 0.26).map { $0 }
+    let bgPath = args.firstIndex(of: "--bg").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+    let style = args.firstIndex(of: "--style").flatMap { $0 + 1 < args.count ? WaveStyle(rawValue: args[$0 + 1]) : nil } ?? .jelly
+    FrameDump.run(dir: URL(fileURLWithPath: args[i + 1]), background: bgPath, times: times, style: style,
+                  charging: !args.contains("--idle"),
+                  level: args.firstIndex(of: "--level").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil },
+                  light: args.contains("--light"))
+    exit(0)
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()
