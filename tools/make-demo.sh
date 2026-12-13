@@ -1,11 +1,11 @@
 #!/bin/zsh
-# Rebuilds docs/demo-dark.gif and docs/demo-light.gif (needs ffmpeg). Everything temporary goes to build/demo.
+# Rebuilds docs/demo-light.gif (needs ffmpeg). Everything temporary goes to build/demo.
 set -e
 cd "${0:A:h}/.."
 ./build.sh
 B="build/גל טעינה.app/Contents/MacOS/ChargeWave"
 mkdir -p build/demo docs
-for m in dark light; do
+for m in light; do
   swift tools/demo.swift wallpaper $m build/demo/wall_$m.png
   rm -rf build/demo/seq_$m build/demo/c_$m
   "$B" --render-frames build/demo/seq_$m --fps 25 --level 0.62 --bg build/demo/wall_$m.png $([[ $m == light ]] && echo --light)
@@ -14,4 +14,4 @@ for m in dark light; do
     -vf "scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a" \
     -loop 0 docs/demo-$m.gif
 done
-echo "docs/demo-dark.gif docs/demo-light.gif"
+echo "docs/demo-light.gif"

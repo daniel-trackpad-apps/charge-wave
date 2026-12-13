@@ -4,8 +4,7 @@
 (ליד השקע) סוללה שמתמלאת בנוזל ירוק – סימולציית נוזל אמיתית שמשפריצה מלמטה עד אחוז הסוללה הנוכחי.
 
 <p align="center">
-  <img src="docs/demo-dark.gif" width="49%" alt="מצב כהה">
-  <img src="docs/demo-light.gif" width="49%" alt="מצב בהיר">
+  <img src="docs/demo-light.gif" width="640" alt="חיבור MagSafe והסוללה מתמלאת">
 </p>
 
 *A tiny macOS menu-bar app: plug in MagSafe and a battery appears next to the port, filled by a real-time
@@ -33,7 +32,7 @@ open "build/גל טעינה.app" --args --demo-charging   # הדגמה מייד�
 - `--probe` – מצב היציאות והמטען.
 - `--fluid-test` – בדיקת כיול הנפח והביצועים של הסימולציה.
 - `--render-frames <dir> [--level 0.6] [--light] [--fps 25]` – רינדור פריימים בלי חלון.
-- `tools/make-demo.sh` – בונה מחדש את קובצי ה-GIF שלמעלה (דורש ffmpeg).
+- `tools/make-demo.sh` – בונה מחדש את ה-GIF שלמעלה (דורש ffmpeg).
 
 ## איך זה עובד
 **זיהוי MagSafe.** יציאות פיזיות מופיעות ב-IORegistry במחלקה `IOPort`. ליציאת MagSafe יש
