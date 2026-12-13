@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA53A"/><stop offset="1" stop-color="#E2761B"/></linearGradient></defs>
+<circle cx="32" cy="32" r="31" fill="#C9650F"/>
+<circle cx="32" cy="32" r="28" fill="url(#g)"/>
+<text x="32" y="45" text-anchor="middle" transform="rotate(-14 32 32)" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="38" font-weight="800" fill="#fff">₿</text>
+</svg>

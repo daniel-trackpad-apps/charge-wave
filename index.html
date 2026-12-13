@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charge Wave — a MagSafe charging animation for your Mac</title>
+<meta name="description" content="Plug in MagSafe and a battery fills with real-time simulated water up to your current charge. A small, native, open-source menu-bar app for macOS.">
+<meta property="og:title" content="Charge Wave">
+<meta property="og:description" content="Plug in MagSafe and a battery fills with real-time simulated water up to your current charge.">
+<meta property="og:image" content="https://daniel-trackpad-apps.github.io/charge-wave/shot-filling.jpg">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root{--bg:#f6f6f8;--fg:#1d1d1f;--muted:#5f5f66;--card:#fff;--line:#e4e4ea;--accent:#1f8f3a;--accent-fg:#fff;--green:#34c759}
+  @media (prefers-color-scheme:dark){:root{--bg:#121214;--fg:#f2f2f4;--muted:#a0a0aa;--card:#1c1c20;--line:#2c2c33;--accent:#30d158;--accent-fg:#0b1f10;--green:#30d158}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:880px;margin:0 auto;padding:56px 20px 72px}
+  .head{display:flex;align-items:center;gap:18px;margin-bottom:12px}
+  .head img{width:88px;height:88px}
+  h1{font-size:42px;line-height:1.1;margin:0;letter-spacing:-.02em}
+  .lead{font-size:21px;color:var(--muted);margin:0 0 26px;max-width:680px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+  .btn{display:inline-block;padding:11px 20px;border-radius:11px;background:var(--accent);color:var(--accent-fg);text-decoration:none;font-weight:600}
+  .btn.secondary{background:transparent;color:var(--fg);border:1px solid var(--line)}
+  .badge[hidden]{display:none}
+  .badge img{display:block;height:58px;width:auto}
+  .meta{color:var(--muted);font-size:14px;margin:0 0 40px}
+  .demo{display:block;width:100%;max-width:540px;height:auto;margin:0 auto 10px;border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.12)}
+  .caption{text-align:center;color:var(--muted);font-size:14px;margin:0 0 44px}
+  h2{font-size:24px;margin:44px 0 14px;letter-spacing:-.01em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .shots img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+  .shots figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+  figure{margin:0}
+  ol{padding-left:22px;margin:0}
+  li{margin:6px 0}
+  code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .tip{display:flex;gap:22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .tip img{width:132px;height:auto;flex:none}
+  .tip p{margin:0 0 8px}
+  .addr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .addr code{font-size:13px;word-break:break-all}
+  .copy{font:inherit;font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+  footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+  a{color:var(--accent)}
+  @media (max-width:600px){h1{font-size:34px}.shots{grid-template-columns:1fr}.tip{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+  <div class="head"><img src="icon.png" alt="Charge Wave icon"><h1>Charge Wave</h1></div>
+  <p class="lead">Plug in MagSafe and a battery rises from the corner of your screen, filling with real-time simulated water up to your current charge.</p>
+
+  <div class="actions">
+    <a class="btn" href="https://github.com/daniel-trackpad-apps/charge-wave/releases/latest">Download for Mac (.dmg)</a>
+    <a class="btn secondary" href="https://github.com/daniel-trackpad-apps/charge-wave">Source on GitHub</a>
+    <a class="badge" href="https://macnative.io/apps/charge-wave?utm_source=macnative-badge&amp;utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&amp;theme=default&amp;slug=charge-wave" alt="Listed on MacNative" width="212" height="58" onerror="this.parentNode.hidden=true"></a>
+  </div>
+  <p class="meta">Free and open source · macOS 14 or later · Apple Silicon Macs with MagSafe</p>
+
+  <img class="demo" src="demo.gif" alt="The battery fills with green water after MagSafe is plugged in" width="540" height="400">
+  <p class="caption">The bottom-left corner of a MacBook Air screen at actual size, right after plugging in MagSafe.</p>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>MagSafe only</h3><p>It plays when a MagSafe cable clicks in. Charging over USB-C or waking from sleep doesn’t trigger it.</p></div>
+    <div class="card"><h3>Real water</h3><p>A particle fluid simulation running on Metal. The amount of water matches your charge, so every connection looks a little different.</p></div>
+    <div class="card"><h3>Right by the port</h3><p>The battery appears next to the MagSafe port, shows your exact percentage, then fades away by itself.</p></div>
+    <div class="card"><h3>Feels like macOS</h3><p>Apple’s system green, a frosted frame for light and dark appearance, 60 fps, and a gentle flash when Reduce Motion is on.</p></div>
+    <div class="card"><h3>Stays out of the way</h3><p>A tiny menu-bar icon. The overlay never takes clicks, never steals focus, and the app uses no network.</p></div>
+    <div class="card"><h3>Any time you like</h3><p>Click the menu-bar icon to see your battery fill. Turn on Open at Login and forget about it.</p></div>
+  </div>
+
+  <h2>Screenshots</h2>
+  <div class="shots">
+    <figure><img src="shot-filling.jpg" alt="Water squirting into the battery at 31%"><figcaption>Filling up, a second after plugging in.</figcaption></figure>
+    <figure><img src="shot-level.jpg" alt="The battery settled at 77%"><figcaption>Settled at the current charge.</figcaption></figure>
+  </div>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Download the latest <code>.dmg</code> from the <a href="https://github.com/daniel-trackpad-apps/charge-wave/releases/latest">Releases</a> page.</li>
+    <li>Open it and drag <strong>Charge Wave</strong> into <strong>Applications</strong>.</li>
+    <li>The app is not notarized, so the first time macOS can’t verify it: click <strong>Done</strong>, then go to <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</li>
+    <li>Right-click the ⚡ menu-bar icon and turn on <strong>Open at Login</strong>.</li>
+  </ol>
+  <p>No permissions are needed. To uninstall, quit it from the menu and move it to the Trash.</p>
+
+  <h2>Tip jar</h2>
+  <div class="tip">
+    <img src="bitcoin-qr.svg" alt="Bitcoin QR code: scan to tip">
+    <div>
+      <p><strong>Your battery fills with water. The tip jar fills with sats.</strong></p>
+      <p>Charge Wave is free, with no ads and no tracking. If it made plugging in a little nicer, drop a few sats in the jar <img src="bitcoin-coin.svg" alt="₿" style="height:18px;width:auto;vertical-align:-3px"></p>
+      <div class="addr"><code id="btc">bc1qzr9dywd2un4ff2xuhyqak0gs779cdrrfvsah9f</code><button class="copy" type="button" onclick="navigator.clipboard.writeText(document.getElementById('btc').textContent).then(()=>{this.textContent='Copied'})">Copy</button></div>
+      <p style="margin-top:10px;font-size:14px;color:var(--muted)">Prefer fiat? <a href="https://ko-fi.com/daniel553">Buy me a coffee on Ko-fi</a>.</p>
+    </div>
+  </div>
+
+  <footer>
+    Free and open source (<a href="https://github.com/daniel-trackpad-apps/charge-wave/blob/main/LICENSE">MIT</a>). Not affiliated with Apple. MagSafe is a trademark of Apple Inc.
+  </footer>
+</main>
+</body>
+</html>
