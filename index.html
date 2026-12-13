@@ -26,7 +26,7 @@
   .badge .mn{display:inline-block;padding:10px 16px;border-radius:11px;border:1px solid var(--line);color:var(--fg);font-weight:600;font-size:15px}
   .badge img{display:block;height:58px;width:auto}
   .meta{color:var(--muted);font-size:14px;margin:0 0 40px}
-  .demo{display:block;width:100%;max-width:540px;height:auto;margin:0 auto 10px;border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.12)}
+  .demo{display:block;width:100%;max-width:760px;height:auto;margin:0 auto 10px;border-radius:14px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.12)}
   .caption{text-align:center;color:var(--muted);font-size:14px;margin:0 0 44px}
   h2{font-size:24px;margin:44px 0 14px;letter-spacing:-.01em}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
@@ -54,7 +54,7 @@
 <body>
 <main>
   <div class="head"><img src="icon.png" alt="Charge Wave icon"><h1>Charge Wave</h1></div>
-  <p class="lead">Plug in MagSafe and a battery rises from the corner of your screen, filling with real-time simulated water up to your current charge.</p>
+  <p class="lead">Plug in MagSafe and something happens in the corner of your screen right next to the port: a battery fills with real-time simulated water up to your current charge, or one of five physics animations bursts out and lands on the screen’s edge.</p>
 
   <div class="actions">
     <a class="btn" href="https://github.com/daniel-trackpad-apps/charge-wave/releases/latest">Download for Mac (.dmg)</a>
@@ -63,17 +63,17 @@
   </div>
   <p class="meta">Free and open source · macOS 14 or later · Apple Silicon Macs with MagSafe</p>
 
-  <img class="demo" src="demo.gif" alt="The battery fills with green water after MagSafe is plugged in" width="540" height="400">
-  <p class="caption">The bottom-left corner of a MacBook Air screen at actual size, right after plugging in MagSafe.</p>
+  <img class="demo" src="demo.gif" alt="A MagSafe cable snaps into a MacBook and each animation plays in turn: the water battery, e-waste, magnet, sparks, batteries and a ball pile" width="1037" height="670">
+  <p class="caption">A 15" MacBook Air with its whole screen: the cable snaps in and each animation plays in turn.</p>
 
   <h2>What it does</h2>
   <div class="grid">
     <div class="card"><h3>MagSafe only</h3><p>It plays when a MagSafe cable clicks in. Charging over USB-C or waking from sleep doesn’t trigger it.</p></div>
-    <div class="card"><h3>Real water</h3><p>A particle fluid simulation running on Metal. The amount of water matches your charge, so every connection looks a little different.</p></div>
+    <div class="card"><h3>Real physics</h3><p>A fluid simulation on Metal for the water battery, and a rigid-body world for e-waste, a magnet, sparks, batteries and a ball pile. How much fills or flies out matches your charge, and no two connections look the same.</p></div>
     <div class="card"><h3>Right by the port</h3><p>The battery appears next to the MagSafe port, shows your exact percentage, then fades away by itself.</p></div>
     <div class="card"><h3>Feels like macOS</h3><p>Apple’s system green, a frosted frame for light and dark appearance, 60 fps, and a gentle flash when Reduce Motion is on.</p></div>
     <div class="card"><h3>Stays out of the way</h3><p>A tiny menu-bar icon. The overlay never takes clicks, never steals focus, and the app uses no network.</p></div>
-    <div class="card"><h3>Any time you like</h3><p>Click the menu-bar icon to see your battery fill. Turn on Open at Login and forget about it.</p></div>
+    <div class="card"><h3>Your pick, or a surprise</h3><p>Choose the animation from the menu-bar icon, or let it play a different one every time you plug in. Turn on Open at Login and forget about it.</p></div>
   </div>
 
   <h2>Screenshots</h2>
