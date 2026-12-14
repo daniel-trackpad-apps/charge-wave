@@ -6,6 +6,7 @@ Or pick one of fifteen physics animations that burst out of that same corner and
 
 <p align="center">
   <a href="https://www.producthunt.com/posts/charge-wave?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-charge-wave" target="_blank" rel="noopener"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1361048&theme=light" alt="Charge Wave on Product Hunt" width="250" height="54" /></a>
+  <a href="https://macnative.io/apps/charge-wave?utm_source=macnative-badge&utm_medium=referral" target="_blank" rel="noopener"><img src="https://macnative.io/badge?kind=listed&theme=default&slug=charge-wave" alt="Listed on MacNative" width="212" height="58" /></a>
 </p>
 
 <p align="center">

@@ -217,12 +217,13 @@ if let i = args.firstIndex(of: "--demo-reel"), i + 1 < args.count {
 }
 
 if let i = args.firstIndex(of: "--physics-frames"), i + 1 < args.count {
-    // --physics-frames DIR --physics NAME [--level 0.62] [--bg wallpaper.png] [--light]: PNGs of the bottom-left corner
+    // --physics-frames DIR --physics NAME [--level 0.62] [--bg wallpaper.png] [--light] [--times 0.5,1,2]: PNGs of the bottom-left corner
     let st = args.firstIndex(of: "--physics").flatMap { $0 + 1 < args.count ? PhysicsStyle(rawValue: args[$0 + 1]) : nil } ?? .pour
     let lv = args.firstIndex(of: "--level").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } ?? 0.62
     let bg = args.firstIndex(of: "--bg").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
     PhysicsDump.run(dir: URL(fileURLWithPath: args[i + 1]), style: st, level: lv, background: bg, light: args.contains("--light"),
-                    times: [0.1, 0.3, 0.6, 1.0, 1.6, 2.4, 3.5, 5.0])
+                    times: args.firstIndex(of: "--times").flatMap { $0 + 1 < args.count ? args[$0 + 1].split(separator: ",").compactMap { Double($0) } : nil }
+                        ?? [0.1, 0.3, 0.6, 1.0, 1.6, 2.4, 3.5, 5.0])
     exit(0)
 }
 
