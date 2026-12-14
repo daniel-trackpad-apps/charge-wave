@@ -5,6 +5,10 @@ screen, right next to the port, and fills with water from a real-time fluid simu
 Or pick one of fifteen physics animations that burst out of that same corner and land on the screen's bottom edge.
 
 <p align="center">
+  <a href="https://www.producthunt.com/posts/charge-wave?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-charge-wave" target="_blank" rel="noopener"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1361048&theme=light" alt="Charge Wave on Product Hunt" width="250" height="54" /></a>
+</p>
+
+<p align="center">
   <img src="docs/demo.gif" width="720" alt="Charge Wave: a MagSafe cable snaps into a MacBook and plug-in animations play in turn: the water battery, a magnet, fireworks, gummy bears, paper planes, paint, butterflies and a ball pile">
 </p>
 <p align="center"><sub>A 15" MacBook Air: the cable snaps in, then a close-up of the corner by the port as some of the animations play in turn.</sub></p>
